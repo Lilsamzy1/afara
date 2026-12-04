@@ -15,6 +15,7 @@ const FALLBACK_LANGUAGES = [
 const state = {
   languages: FALLBACK_LANGUAGES,
   names: {},
+  natives: {},
   source: 'auto',
   targets: ['en', 'fr', 'es', 'ja', 'yo'],
   style: 'natural',
@@ -223,11 +224,11 @@ function renderResults() {
   const any = state.targets.some((t) => state.results[t] || state.drafts[t]);
   $('copy-all').disabled = !any;
   if (!state.targets.length) {
-    box.innerHTML = '<p class="empty">Choose at least one language to translate into.</p>';
+    box.innerHTML = '<p class="empty">Pick at least one language to translate into.</p>';
     return;
   }
   if (!any) {
-    box.innerHTML = '<p class="empty">Your translations will show here as you type or speak.</p>';
+    box.innerHTML = '<p class="empty">Each language you pick gets its own strip here, filled in as you type or speak.</p>';
     return;
   }
   for (const t of state.targets) {
@@ -236,13 +237,22 @@ function renderResults() {
     card.lang = t;
     const head = document.createElement('div');
     head.className = 'card-head';
-    const name = document.createElement('strong');
-    name.textContent = state.names[t] ?? t;
+    const name = document.createElement('div');
+    name.className = 'lang';
+    const native = document.createElement('strong');
+    native.lang = t;
+    native.textContent = state.natives[t] ?? state.names[t] ?? t;
+    name.append(native);
+    if (state.natives[t] && state.natives[t] !== state.names[t]) {
+      const en = document.createElement('span');
+      en.textContent = state.names[t];
+      name.append(en);
+    }
     head.append(name);
     if (state.via[t] && state.via[t] !== 'same') {
       const badge = document.createElement('span');
       badge.className = 'badge';
-      badge.textContent = state.via[t] === 'device' ? 'on device' : 'server';
+      badge.textContent = state.via[t] === 'device' ? 'On this device' : 'Afara server';
       head.append(badge);
     }
     const actions = document.createElement('div');
@@ -263,6 +273,7 @@ function renderResults() {
 
     const p = document.createElement('p');
     p.className = 'out';
+    p.lang = t;
     p.append(document.createTextNode(state.results[t] ?? ''));
     if (state.drafts[t]) {
       const d = document.createElement('span');
@@ -703,6 +714,7 @@ async function init() {
     setStatus('Could not reach the Afara server. On-device translation may still work in Chrome on desktop.', true);
   }
   state.names = Object.fromEntries(state.languages.map((l) => [l.code, l.name]));
+  state.natives = Object.fromEntries(state.languages.map((l) => [l.code, l.native ?? l.name]));
   state.targets = state.targets.filter((t) => state.names[t]).slice(0, MAX_TARGETS);
   if (state.source !== 'auto' && !state.names[state.source]) state.source = 'auto';
   setStyle(store.get('style', 'natural'));
