@@ -17,8 +17,6 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
@@ -29,7 +27,6 @@ import app.afara.sdk.AfaraLanguages
 class SettingsActivity : Activity() {
 
     private lateinit var prefs: Prefs
-    private val checks = LinkedHashMap<String, CheckBox>()
     private lateinit var micStatus: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +47,7 @@ class SettingsActivity : Activity() {
         setContentView(scroll)
 
         col.addView(title("Afara"))
-        col.addView(body("Type or speak in any language. Get up to five at once. Free and open source."))
+        col.addView(body("Speak or type in your language. Send it in theirs. Free and open source."))
 
         // 1. Turn the keyboard on
         col.addView(heading("1. Turn on the keyboard"))
@@ -66,7 +63,7 @@ class SettingsActivity : Activity() {
 
         // 3. Server
         col.addView(heading("3. Afara server"))
-        col.addView(body("Needed for Yoruba, for detecting the language, and for languages not yet downloaded to this phone. Common languages work on the phone without it."))
+        col.addView(body("Needed for Yoruba, for detecting your language, and for languages not yet downloaded to this phone. Common languages translate on the phone without it."))
         val url = EditText(this).apply {
             hint = "https://your-afara-server"
             setText(prefs.serverUrl)
@@ -83,46 +80,38 @@ class SettingsActivity : Activity() {
         col.addView(key)
 
         // 4. Languages
-        col.addView(heading("4. I write or speak in"))
-        val codes = listOf("auto") + AfaraLanguages.ALL.map { it.code }
-        val labels = listOf("Detect language") + AfaraLanguages.ALL.map { "${it.name} (${it.native})" }
-        val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, labels)
-            setSelection(codes.indexOf(prefs.source).coerceAtLeast(0))
+        col.addView(heading("4. I speak or type in"))
+        val sourceCodes = listOf("auto") + AfaraLanguages.ALL.map { it.code }
+        val sourceLabels = listOf("Detect it for me") + AfaraLanguages.ALL.map { "${it.name} (${it.native})" }
+        val sourceSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, sourceLabels)
+            setSelection(sourceCodes.indexOf(prefs.source).coerceAtLeast(0))
         }
-        col.addView(spinner)
+        col.addView(sourceSpinner)
 
-        col.addView(heading("5. Translate into (up to ${AfaraLanguages.MAX_TARGETS})"))
-        val chosen = prefs.targets.toMutableList()
-        for (lang in AfaraLanguages.ALL.sortedWith(compareByDescending<AfaraLanguages.Language> { it.launch }.thenBy { it.name })) {
-            val box = CheckBox(this).apply {
-                text = "${lang.name} (${lang.native})"
-                isChecked = lang.code in chosen
-                setOnCheckedChangeListener { view, checked ->
-                    if (checked && lang.code !in chosen) {
-                        if (chosen.size >= AfaraLanguages.MAX_TARGETS) {
-                            view.isChecked = false
-                            Toast.makeText(this@SettingsActivity, "You can pick up to ${AfaraLanguages.MAX_TARGETS} languages.", Toast.LENGTH_SHORT).show()
-                        } else {
-                            chosen.add(lang.code)
-                        }
-                    } else if (!checked) {
-                        chosen.remove(lang.code)
-                    }
-                }
-            }
-            checks[lang.code] = box
-            col.addView(box)
+        col.addView(heading("5. Send it in"))
+        val targetCodes = AfaraLanguages.ALL.map { it.code }
+        val targetLabels = AfaraLanguages.ALL.map { "${it.name} (${it.native})" }
+        val targetSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, targetLabels)
+            setSelection(targetCodes.indexOf(prefs.target).coerceAtLeast(0))
         }
+        col.addView(targetSpinner)
+        col.addView(body("You can also change both by voice: “Hey Afara, I’m dictating in English, send it in Japanese.”"))
 
-        col.addView(heading("6. Style"))
-        val styles = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val natural = RadioButton(this).apply { text = "Natural"; id = ID_NATURAL }
-        val literal = RadioButton(this).apply { text = "Literal"; id = ID_LITERAL }
-        styles.addView(natural)
-        styles.addView(literal)
-        styles.check(if (prefs.style == "literal") ID_LITERAL else ID_NATURAL)
-        col.addView(styles)
+        col.addView(heading("6. Hands-free"))
+        val handsFree = CheckBox(this).apply {
+            text = "Listen for “Hey Afara” while the keyboard is open"
+            isChecked = prefs.handsFree
+        }
+        col.addView(handsFree)
+        col.addView(body("Afara listens only while its keyboard is on screen, never in the background. Some phones play a short sound each time listening restarts."))
+        val enterToSend = CheckBox(this).apply {
+            text = "Send by pressing Enter in apps without a Send key"
+            isChecked = prefs.enterToSend
+        }
+        col.addView(enterToSend)
+        col.addView(body("Turn this on for WhatsApp only if WhatsApp's \"Enter is send\" setting is on; otherwise Enter adds a new line."))
 
         col.addView(button("Save") {
             val server = url.text.toString().trim()
@@ -130,15 +119,12 @@ class SettingsActivity : Activity() {
                 Toast.makeText(this, "The server address must start with https://", Toast.LENGTH_LONG).show()
                 return@button
             }
-            if (chosen.isEmpty()) {
-                Toast.makeText(this, "Pick at least one language to translate into.", Toast.LENGTH_LONG).show()
-                return@button
-            }
             prefs.serverUrl = server
             prefs.apiKey = key.text.toString()
-            prefs.source = codes[spinner.selectedItemPosition]
-            prefs.targets = chosen
-            prefs.style = if (styles.checkedRadioButtonId == ID_LITERAL) "literal" else "natural"
+            prefs.source = sourceCodes[sourceSpinner.selectedItemPosition]
+            prefs.target = targetCodes[targetSpinner.selectedItemPosition]
+            prefs.handsFree = handsFree.isChecked
+            prefs.enterToSend = enterToSend.isChecked
             Toast.makeText(this, "Saved.", Toast.LENGTH_SHORT).show()
         })
 
@@ -195,7 +181,5 @@ class SettingsActivity : Activity() {
 
     companion object {
         private const val REQ_MIC = 1
-        private const val ID_NATURAL = 101
-        private const val ID_LITERAL = 102
     }
 }

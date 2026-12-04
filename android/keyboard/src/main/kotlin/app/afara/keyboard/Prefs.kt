@@ -15,19 +15,23 @@ class Prefs(context: Context) {
         get() = sp.getString("api_key", "") ?: ""
         set(v) = sp.edit().putString("api_key", v.trim()).apply()
 
-    /** Input language code, or "auto". */
+    /** The language you speak or type, or "auto". */
     var source: String
-        get() = sp.getString("source", "auto") ?: "auto"
+        get() = (sp.getString("source", "auto") ?: "auto").let { if (it == "auto" || AfaraLanguages.isSupported(it)) it else "auto" }
         set(v) = sp.edit().putString("source", v).apply()
 
-    var targets: List<String>
-        get() = (sp.getString("targets", "en,fr,es,ja,yo") ?: "")
-            .split(',')
-            .filter { AfaraLanguages.isSupported(it) }
-            .take(AfaraLanguages.MAX_TARGETS)
-        set(v) = sp.edit().putString("targets", v.take(AfaraLanguages.MAX_TARGETS).joinToString(",")).apply()
+    /** The language to send it in. */
+    var target: String
+        get() = (sp.getString("target", "ja") ?: "ja").let { if (AfaraLanguages.isSupported(it)) it else "en" }
+        set(v) = sp.edit().putString("target", v).apply()
 
-    var style: String
-        get() = sp.getString("style", "natural") ?: "natural"
-        set(v) = sp.edit().putString("style", v).apply()
+    /** Listen for "Hey Afara" whenever the keyboard is on screen. */
+    var handsFree: Boolean
+        get() = sp.getBoolean("hands_free", false)
+        set(v) = sp.edit().putBoolean("hands_free", v).apply()
+
+    /** For apps without a Send key (for example WhatsApp with "Enter is send" on): send by pressing Enter. */
+    var enterToSend: Boolean
+        get() = sp.getBoolean("enter_to_send", false)
+        set(v) = sp.edit().putBoolean("enter_to_send", v).apply()
 }

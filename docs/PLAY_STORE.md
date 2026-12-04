@@ -28,26 +28,27 @@ The next push builds `afara-keyboard-release-aab` in the Android workflow run. U
 **App name** (30 max): `Afara Keyboard: Translate`
 
 **Short description** (80 max):
-`Type or speak in any language. Get up to 5 translations at once. Free.`
+`Speak in your language, send it in theirs. Say "Hey Afara" to switch. Free.`
 
 **Full description:**
 
 ```
-Afara is a free keyboard that translates as you type or speak.
+Afara is a free keyboard that lets you speak or type in your own language and send it in someone else's.
 
-Write in your own language and Afara shows the translation above the keys, in up to five languages at once. Tap Insert and the translation goes straight into any app: WhatsApp, Gmail, LinkedIn, anywhere you type.
+Say "Hey Afara, I'm dictating in English, send it in Japanese", then talk. Afara shows the Japanese above the keys and puts it into WhatsApp, Gmail, LinkedIn or any app. Say "Hey Afara, send" and it sends.
 
 WHAT IT DOES
-• Type in any language, get up to 5 languages at once
-• Speak instead of typing: each phrase is translated when you pause
+• Speak or type in your language, send it in any of 44 languages
+• "Hey Afara" voice commands: switch languages, send, new line, delete that
+• Hands-free: Afara listens for its name while the keyboard is open
 • Check: turn a translation back into your language to see what it really says
 • Yoruba tone-mark keys (ẹ, ọ, ṣ, à, á and more)
-• Launch languages: English, French, Japanese, Spanish and Yoruba, plus 39 more
 
 PRIVATE BY DESIGN
 • Common languages translate on your phone, even offline
 • Nothing you type or say is stored
-• Password, PIN and number fields are never translated
+• Password, PIN and number fields are never translated or heard
+• Listens only while the keyboard is on screen, never in the background
 • No ads, no tracking
 
 FREE AND OPEN SOURCE

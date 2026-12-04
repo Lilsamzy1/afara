@@ -17,6 +17,9 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests (voice commands)
+        working-directory: android
+        run: ./gradlew --no-daemon :sdk:testDebugUnitTest
       - name: Build the keyboard APK (debug, for testers)
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug

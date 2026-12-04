@@ -1,6 +1,10 @@
 # Afara
 
-Type or speak in any language. Get up to five languages at once. Free and open source.
+Speak or type in your language. Send it in theirs. Free and open source.
+
+> "Hey Afara, I'm dictating in English, send it in Japanese."
+> ...your message...
+> "Hey Afara, send."
 
 *Afara* is Yoruba for "bridge".
 
@@ -8,13 +12,30 @@ Afara is one translation engine with several ways in:
 
 | Part | Folder | What it is | Status |
 | --- | --- | --- | --- |
-| API server | `server/` | Open HTTP (+ WebSocket when self-hosted) API that every front door uses. Node.js 22, no outside packages. Runs on Vercel or any server. | Built and tested (42 automated tests) |
-| Afara Web | `web/` | Web app served by the API server. Type or dictate, up to 5 languages, Check, Write for me. | Built and tested in Chromium |
+| API server | `server/` | Open HTTP (+ WebSocket when self-hosted) API that every front door uses. Node.js 22, no outside packages. Runs on Vercel or any server. | Built and tested (51 automated tests, including the voice-command parser) |
+| Afara Web | `web/` | Web app: I speak → Send it in, one translation, "Hey Afara" voice commands, hands-free mode. | Built and tested in Chromium |
 | Model worker | `worker/` | Runs the free open models on your GPU server: MADLAD-400 (translation), Whisper (speech), Lingua (language detection). | HTTP layer tested; models get their first real run on your server |
 | Android SDK | `android/sdk/` | `Afara.translate()` and `AfaraDictation` for any Android app. Phone first (ML Kit), server for the rest. | Source complete; compiled by the GitHub workflow |
 | Android keyboard | `android/keyboard/` | The Afara keyboard for any app on the phone. | Source complete; compiled by the GitHub workflow |
 
 Launch languages: English, French, Japanese, Spanish, Yoruba. 44 languages are accepted in total.
+
+## Voice commands
+
+Start with "Hey Afara" (anywhere in what you say). Setting a language never sends; only "send" does.
+
+| Say | Does |
+| --- | --- |
+| "Hey Afara, I'm dictating in English, send it in Japanese." | Sets both languages; what you say next is the message |
+| "Hey Afara, switch to French." / "translate to Yoruba" / "Japanese." | Changes the language to send in |
+| "Hey Afara, English to Spanish." | Sets both |
+| "Hey Afara, send." | Puts the translation in the box and presses Send |
+| "Hey Afara, stop." | Puts the translation in the box, without sending |
+| "Hey Afara, new line." / "delete that." / "cancel." | Edits the message |
+
+Language names work in several languages ("Japanese", "japonais", "日本語"). Command words are English for now; French, Spanish and Yoruba command words come after native-speaker review. The same parser runs on the web (`web/commands.js`) and Android (`AfaraCommands.kt`), with the same test cases on both.
+
+**Hands-free:** turn on "Listen for 'Hey Afara'" and Afara ignores everything until it hears its name. It listens only while the page is open or the keyboard is on screen, never in the background.
 
 ## How it stays free
 
@@ -110,6 +131,8 @@ cd worker && python3 -m unittest discover -s tests -t . # worker HTTP layer
 
 - Typing Japanese on the Android keyboard needs kana input, which is not built yet. Japanese works by dictation, and as a target language everywhere.
 - Chrome's built-in translator works on desktop only and has no Yoruba. Those cases use the server automatically.
+- On Android, "send" presses the app's Send key when the app offers one to keyboards (Telegram, Messages and most chat apps). WhatsApp needs its "Enter is send" setting plus Afara's "Send by pressing Enter" option; otherwise Afara fills the box and you tap Send.
+- When you dictate through the phone's or browser's recognizer, commands are heard best if spoken in the language you dictate in or in English.
 - Spoken commands ("new line", "delete that") are in English, French and Spanish. Yoruba and Japanese commands need native-speaker review first.
 - Translation quality, above all for Yoruba, must be checked with native speakers before launch.
 - "Literal / Natural" changes compose mode now. MADLAD-400 and LibreTranslate ignore it for plain translation.
