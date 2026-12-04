@@ -1,8 +1,10 @@
-import { MAX_TARGETS, PhraseCutter, SPEECH_LOCALES, copyAllText, dictationRoute, toPcm16, toggleTarget, typingDelay } from './lib.js';
+import { PhraseCutter, SPEECH_LOCALES, dictationRoute, toPcm16, typingDelay } from './lib.js';
+import { parseUtterance } from './commands.js';
 
 const $ = (id) => document.getElementById(id);
 const API = '';
 const NO_SPACE = new Set(['ja', 'zh', 'th']);
+const SESSION_IDLE_MS = 15000; // hands-free: go back to waiting after this much quiet
 
 const FALLBACK_LANGUAGES = [
   { code: 'en', name: 'English', native: 'English', launch: true },
@@ -16,18 +18,17 @@ const state = {
   languages: FALLBACK_LANGUAGES,
   names: {},
   natives: {},
-  source: 'auto',
-  targets: ['en', 'fr', 'es', 'ja', 'yo'],
-  style: 'natural',
-  mode: 'type', // 'type' | 'compose'
-  results: {}, // code -> committed text
-  drafts: {}, // code -> grey draft text
-  via: {}, // code -> 'device' | 'server' | 'same'
-  checks: {}, // code -> back-translation text
-  lastSource: null,
+  source: 'auto', // language you speak or type, or 'auto'
+  target: 'ja', // language to send it in
+  detected: null, // detected source when source is 'auto'
+  result: null, // { text, via, source }
+  check: null,
   request: 0,
-  segments: [], // dictated phrases, for "delete that"
-  listening: null, // active dictation controller
+  segments: [], // dictated pieces, for "delete that"
+  listener: null, // active microphone controller
+  handsFree: false,
+  awake: false, // hands-free: "Hey Afara" heard, taking dictation
+  idleTimer: null,
 };
 
 // ---------- storage (best effort) ----------
@@ -64,33 +65,22 @@ async function api(path, body) {
   return data;
 }
 
-// ---------- on-device translation (Chrome desktop built-in AI) ----------
-// The built-in APIs can stall (model downloads, unsupported hardware), so every
-// call has a time limit and falls back to the server.
-const translators = new Map(); // "fr>es" -> Promise<translator|null>
+// ---------- on-device translation (Chrome desktop built-in AI), with time limits ----------
+const translators = new Map();
 let detectorPromise = null;
 
 function withTimeout(promise, ms) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
-  ]);
-}
-
-function hasTranslator() {
-  return typeof self !== 'undefined' && 'Translator' in self;
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
 }
 
 function localTranslator(source, target) {
+  if (!('Translator' in self)) return Promise.resolve(null);
   const key = `${source}>${target}`;
   if (!translators.has(key)) {
-    const attempt = (async () => {
+    translators.set(key, (async () => {
       try {
-        const availability = await withTimeout(
-          self.Translator.availability({ sourceLanguage: source, targetLanguage: target }), 2000);
+        const availability = await withTimeout(self.Translator.availability({ sourceLanguage: source, targetLanguage: target }), 2000);
         if (availability !== 'available') {
-          // Not downloaded yet: start the download in the background and use the
-          // server this time. The next attempt can use the device.
           if (availability === 'downloadable' || availability === 'downloading') {
             self.Translator.create({ sourceLanguage: source, targetLanguage: target }).catch(() => {});
             setTimeout(() => translators.delete(key), 30000);
@@ -101,8 +91,7 @@ function localTranslator(source, target) {
       } catch {
         return null;
       }
-    })();
-    translators.set(key, attempt);
+    })());
   }
   return translators.get(key);
 }
@@ -122,181 +111,172 @@ async function detectLocal(text) {
   return null;
 }
 
-async function detect(text) {
-  return (await detectLocal(text)) ?? (await api('/v1/detect', { text })).language;
-}
-
-// Translate `text` into `targets`: on the device first, the server for the rest.
-async function translate(text, targets, source = state.source) {
-  const src = source === 'auto' ? await detect(text) : source;
-  const out = {};
-  const via = {};
-  const remaining = [];
-  await Promise.all(targets.map(async (t) => {
-    if (t === src) {
-      out[t] = text;
-      via[t] = 'same';
-      return;
-    }
-    if (hasTranslator()) {
-      const tr = await localTranslator(src, t);
-      if (tr) {
-        try {
-          out[t] = await withTimeout(tr.translate(text), 5000);
-          via[t] = 'device';
-          return;
-        } catch {}
-      }
-    }
-    remaining.push(t);
-  }));
-  let errors = {};
-  if (remaining.length) {
-    const r = await api('/v1/translate', { text, source: src, targets: remaining, style: state.style });
-    for (const t of remaining) {
-      if (typeof r.out[t] === 'string') {
-        out[t] = r.out[t];
-        via[t] = 'server';
-      }
-    }
-    errors = r.errors ?? {};
+async function translateText(text, source, target) {
+  const src = source === 'auto' ? (await detectLocal(text)) ?? (await api('/v1/detect', { text })).language : source;
+  if (src === target) return { text, via: 'same', source: src };
+  const tr = await localTranslator(src, target);
+  if (tr) {
+    try {
+      return { text: await withTimeout(tr.translate(text), 5000), via: 'device', source: src };
+    } catch {}
   }
-  return { source: src, out, via, errors };
+  const r = await api('/v1/translate', { text, source: src, targets: [target] });
+  if (typeof r.out[target] !== 'string') {
+    const err = new Error(`There is no model for ${state.names[target] ?? target} yet.`);
+    err.code = 'no_provider';
+    throw err;
+  }
+  return { text: r.out[target], via: 'server', source: src };
 }
 
-// ---------- UI: status ----------
+// ---------- UI ----------
 function setStatus(message, isError = false) {
   const el = $('status');
   el.textContent = message || '';
   el.classList.toggle('error', Boolean(isError));
 }
 
-// ---------- UI: language pickers ----------
-function renderSource() {
-  const sel = $('source');
-  sel.replaceChildren();
-  const auto = new Option('Detect language', 'auto');
-  sel.append(auto);
-  const launch = state.languages.filter((l) => l.launch);
-  const rest = state.languages.filter((l) => !l.launch).sort((a, b) => a.name.localeCompare(b.name));
-  for (const group of [launch, rest]) {
-    const og = document.createElement('optgroup');
-    og.label = group === launch ? 'Launch languages' : 'More languages';
-    for (const l of group) og.append(new Option(l.native && l.native !== l.name ? `${l.name} (${l.native})` : l.name, l.code));
-    sel.append(og);
+function renderPickers() {
+  for (const [id, withAuto] of [['source', true], ['target', false]]) {
+    const sel = $(id);
+    sel.replaceChildren();
+    if (withAuto) sel.append(new Option('Detect it for me', 'auto'));
+    const launch = state.languages.filter((l) => l.launch);
+    const rest = state.languages.filter((l) => !l.launch).sort((a, b) => a.name.localeCompare(b.name));
+    for (const group of [launch, rest]) {
+      const og = document.createElement('optgroup');
+      og.label = group === launch ? 'Most used' : 'All languages';
+      for (const l of group) og.append(new Option(l.native && l.native !== l.name ? `${l.name} (${l.native})` : l.name, l.code));
+      sel.append(og);
+    }
   }
-  sel.value = state.source;
-  updateToneKeys();
-}
-
-function renderTargets() {
-  const box = $('target-chips');
-  box.replaceChildren();
-  const ordered = [...state.languages].sort((a, b) => (b.launch === true) - (a.launch === true) || a.name.localeCompare(b.name));
-  for (const l of ordered) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.textContent = l.name;
-    b.title = l.native;
-    b.setAttribute('aria-pressed', String(state.targets.includes(l.code)));
-    b.addEventListener('click', () => {
-      const r = toggleTarget(state.targets, l.code, MAX_TARGETS);
-      if (r.error) return setStatus(r.error, true);
-      state.targets = r.targets;
-      store.set('targets', state.targets);
-      renderTargets();
-      scheduleTranslate(0);
-    });
-    box.append(b);
-  }
-  $('target-count').textContent = `${state.targets.length} of ${MAX_TARGETS} chosen`;
-}
-
-function updateToneKeys() {
+  $('source').value = state.source;
+  $('target').value = state.target;
   $('yo-keys').hidden = state.source !== 'yo';
 }
 
-// ---------- UI: results ----------
-function renderResults() {
-  const box = $('results');
-  box.replaceChildren();
-  const any = state.targets.some((t) => state.results[t] || state.drafts[t]);
-  $('copy-all').disabled = !any;
-  if (!state.targets.length) {
-    box.innerHTML = '<p class="empty">Pick at least one language to translate into.</p>';
-    return;
+function renderResult() {
+  const r = state.result;
+  const box = $('result');
+  box.classList.toggle('is-empty', !r);
+  $('result-lang').textContent = state.names[state.target] ?? state.target;
+  $('result-lang').lang = state.target;
+  $('result-text').lang = state.target;
+  if (!r) {
+    $('result-text').textContent = 'Your message will appear here in ' + (state.names[state.target] ?? state.target) + '.';
+    $('result-source').textContent = '';
+    $('result-via').textContent = '';
+  } else {
+    $('result-text').textContent = r.text;
+    const from = state.names[r.source] ?? r.source;
+    $('result-source').textContent = r.via === 'same' ? '' : `${from}: ${$('text').value.trim()}`;
+    $('result-via').textContent = r.via === 'device' ? 'Translated on this device' : r.via === 'server' ? 'Translated by Afara' : '';
   }
-  if (!any) {
-    box.innerHTML = '<p class="empty">Each language you pick gets its own strip here, filled in as you type or speak.</p>';
-    return;
-  }
-  for (const t of state.targets) {
-    const card = document.createElement('article');
-    card.className = 'card';
-    card.lang = t;
-    const head = document.createElement('div');
-    head.className = 'card-head';
-    const name = document.createElement('div');
-    name.className = 'lang';
-    const native = document.createElement('strong');
-    native.lang = t;
-    native.textContent = state.natives[t] ?? state.names[t] ?? t;
-    name.append(native);
-    if (state.natives[t] && state.natives[t] !== state.names[t]) {
-      const en = document.createElement('span');
-      en.textContent = state.names[t];
-      name.append(en);
-    }
-    head.append(name);
-    if (state.via[t] && state.via[t] !== 'same') {
-      const badge = document.createElement('span');
-      badge.className = 'badge';
-      badge.textContent = state.via[t] === 'device' ? 'On this device' : 'Afara server';
-      head.append(badge);
-    }
-    const actions = document.createElement('div');
-    actions.className = 'card-actions';
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.textContent = 'Copy';
-    copy.disabled = !state.results[t];
-    copy.addEventListener('click', () => copyText(state.results[t], `${state.names[t]} copied.`));
-    const check = document.createElement('button');
-    check.type = 'button';
-    check.textContent = 'Check';
-    check.title = 'Translate it back to see what it says';
-    check.disabled = !state.results[t] || !state.lastSource || state.lastSource === t;
-    check.addEventListener('click', () => runCheck(t));
-    actions.append(copy, check);
-    head.append(actions);
+  $('result-check').hidden = !state.check;
+  $('result-check').textContent = state.check ? `Back in ${state.names[r?.source] ?? ''}: ${state.check}` : '';
+  for (const id of ['send', 'copy']) $(id).disabled = !r;
+  $('check').disabled = !r || r.via === 'same';
+}
 
-    const p = document.createElement('p');
-    p.className = 'out';
-    p.lang = t;
-    p.append(document.createTextNode(state.results[t] ?? ''));
-    if (state.drafts[t]) {
-      const d = document.createElement('span');
-      d.className = 'draft';
-      d.textContent = (state.results[t] ? joiner(t) : '') + state.drafts[t];
-      p.append(d);
-    }
-    card.append(head, p);
-    if (state.checks[t]) {
-      const c = document.createElement('div');
-      c.className = 'check';
-      c.textContent = `Back in ${state.names[state.lastSource] ?? state.lastSource}: ${state.checks[t]}`;
-      card.append(c);
-    }
-    box.append(card);
+function setRoute({ source, target }, announce = true) {
+  let changed = false;
+  if (source && source !== state.source) {
+    state.source = source;
+    store.set('source', source);
+    changed = true;
+  }
+  if (target && target !== state.target) {
+    state.target = target;
+    store.set('target', target);
+    changed = true;
+    // The old translation is in the wrong language now; show nothing until the new one arrives.
+    state.result = null;
+    state.check = null;
+  }
+  $('source').value = state.source;
+  $('target').value = state.target;
+  $('yo-keys').hidden = state.source !== 'yo';
+  renderResult();
+  if (changed && announce) {
+    const from = state.source === 'auto' ? 'any language' : state.names[state.source];
+    setStatus(`Now: ${from} to ${state.names[state.target]}.`);
+  }
+  return changed;
+}
+
+// ---------- translating what is in the box ----------
+let timer = null;
+
+function scheduleTranslate(delay) {
+  clearTimeout(timer);
+  timer = setTimeout(translateBox, delay);
+}
+
+async function translateBox() {
+  const text = $('text').value.trim();
+  const id = ++state.request;
+  state.check = null;
+  if (!text) {
+    state.result = null;
+    renderResult();
+    return;
+  }
+  $('result').classList.add('is-working');
+  try {
+    const r = await translateText(text, state.source, state.target);
+    if (id !== state.request) return; // a newer request has started
+    state.result = r;
+    if (state.source === 'auto') state.detected = r.source;
+    renderResult();
+    if (!state.listener) setStatus('');
+  } catch (e) {
+    if (id === state.request) setStatus(e.message, true);
+  } finally {
+    if (id === state.request) $('result').classList.remove('is-working');
   }
 }
 
-function joiner(code) {
+function updateCount() {
+  $('count').textContent = `${$('text').value.length} / 5000`;
+}
+
+function joinerFor(code) {
   return NO_SPACE.has(code) ? '' : ' ';
 }
 
-async function copyText(text, done) {
+function appendText(piece, lang) {
+  const ta = $('text');
+  const sep = ta.value && !/\s$/.test(ta.value) ? joinerFor(lang ?? state.source) : '';
+  ta.value += sep + piece;
+  state.segments.push(sep + piece);
+  updateCount();
+  scheduleTranslate(0);
+}
+
+// ---------- sending ----------
+async function sendMessage() {
+  const text = state.result?.text;
+  if (!text) {
+    setStatus('Nothing to send yet. Say or type your message first.', true);
+    return;
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      setStatus('Sent to the app you chose.');
+      return;
+    } catch (e) {
+      if (e?.name === 'AbortError') {
+        setStatus('Not sent.');
+        return;
+      }
+    }
+  }
+  await copyText(text);
+  setStatus('Copied. Paste it into your chat or email to send it.');
+}
+
+async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -307,185 +287,147 @@ async function copyText(text, done) {
     document.execCommand('copy');
     ta.remove();
   }
-  setStatus(done);
 }
 
-async function runCheck(t) {
-  const text = state.results[t];
-  const back = state.lastSource;
-  if (!text || !back) return;
+async function runCheck() {
+  const r = state.result;
+  if (!r || r.via === 'same') return;
   setStatus('Checking...');
   try {
-    let result = null;
-    if (hasTranslator()) {
-      const tr = await localTranslator(t, back);
-      if (tr) result = await withTimeout(tr.translate(text), 5000).catch(() => null);
-    }
-    result ??= (await api('/v1/backtranslate', { text, source: t, target: back })).text;
-    state.checks[t] = result;
-    renderResults();
+    let back = null;
+    const tr = await localTranslator(state.target, r.source);
+    if (tr) back = await withTimeout(tr.translate(r.text), 5000).catch(() => null);
+    back ??= (await api('/v1/backtranslate', { text: r.text, source: state.target, target: r.source })).text;
+    state.check = back;
+    renderResult();
     setStatus('');
   } catch (e) {
     setStatus(e.message, true);
   }
 }
 
-// ---------- typing mode ----------
-let timer = null;
+// ---------- what was heard: commands and message ----------
+function handleHeard(said, lang) {
+  if (!said) return;
+  const steps = parseUtterance(said);
+  const woke = steps.some((s) => s.type === 'wake');
 
-function scheduleTranslate(delay) {
-  clearTimeout(timer);
-  if (state.mode !== 'type' || state.listening) return;
-  timer = setTimeout(translateAll, delay);
-}
+  // Hands-free and not yet woken: ignore everything until "Hey Afara".
+  if (state.handsFree && !state.awake && !woke) return;
+  let routeChanged = false;
 
-async function translateAll() {
-  const text = $('text').value.trim();
-  const id = ++state.request;
-  state.drafts = {};
-  state.checks = {};
-  if (!text || !state.targets.length) {
-    state.results = {};
-    state.via = {};
-    setStatus('');
-    renderResults();
-    return;
-  }
-  setStatus('Translating...');
-  try {
-    const r = await translate(text, state.targets);
-    if (id !== state.request) return; // a newer request has started
-    state.results = r.out;
-    state.via = r.via;
-    state.lastSource = r.source;
-    const missing = Object.keys(r.errors ?? {});
-    setStatus(
-      missing.length
-        ? `No model is available yet for ${missing.map((m) => state.names[m] ?? m).join(', ')}.`
-        : `From ${state.names[r.source] ?? r.source}.`,
-      missing.length > 0,
-    );
-    renderResults();
-  } catch (e) {
-    if (id === state.request) setStatus(e.message, true);
-  }
-}
-
-// ---------- compose mode ----------
-async function writeIt() {
-  const instruction = $('text').value.trim();
-  if (!instruction) return setStatus('Say or type what you want written first.', true);
-  if (!state.targets.length) return setStatus('Choose at least one language.', true);
-  setStatus('Writing...');
-  $('write').disabled = true;
-  try {
-    const r = await api('/v1/compose', { instruction, source: state.source, targets: state.targets, style: state.style });
-    showComposed(r.source, r.draft, r.out, r.errors);
-  } catch (e) {
-    setStatus(e.message, true);
-  } finally {
-    $('write').disabled = false;
-  }
-}
-
-function showComposed(source, draft, out, errors) {
-  setMode('type', { keepText: true });
-  $('text').value = draft;
-  updateCount();
-  state.results = out;
-  state.via = Object.fromEntries(Object.keys(out).map((k) => [k, k === source ? 'same' : 'server']));
-  state.lastSource = source;
-  state.drafts = {};
-  state.checks = {};
-  const missing = Object.keys(errors ?? {});
-  setStatus(missing.length ? `Draft written. No model yet for ${missing.join(', ')}.` : 'Draft written. Edit it and the translations update.');
-  renderResults();
-}
-
-// ---------- dictation ----------
-function appendPhrase(sourceText, out, via, source) {
-  const ta = $('text');
-  const sep = ta.value && !/\s$/.test(ta.value) ? joiner(source) : '';
-  ta.value += sep + sourceText;
-  updateCount();
-  state.segments.push({ sourceText: sep + sourceText, out: {} });
-  const seg = state.segments.at(-1);
-  for (const t of state.targets) {
-    if (typeof out[t] !== 'string') continue;
-    const add = (state.results[t] ? joiner(t) : '') + out[t];
-    state.results[t] = (state.results[t] ?? '') + add;
-    seg.out[t] = add;
-    state.via[t] = via[t] ?? state.via[t];
-  }
-  state.lastSource = source;
-  state.drafts = {};
-  renderResults();
-}
-
-function applyCommand(name) {
-  if (name === 'new_line') {
-    $('text').value += '\n';
-    for (const t of state.targets) if (state.results[t]) state.results[t] += '\n';
-    state.segments.push({ sourceText: '\n', out: Object.fromEntries(state.targets.map((t) => [t, '\n'])) });
-  } else if (name === 'full_stop') {
-    $('text').value += '.';
-  } else if (name === 'delete_that') {
-    const seg = state.segments.pop();
-    if (seg) {
-      const ta = $('text');
-      if (ta.value.endsWith(seg.sourceText)) ta.value = ta.value.slice(0, ta.value.length - seg.sourceText.length);
-      for (const [t, add] of Object.entries(seg.out)) {
-        if (state.results[t]?.endsWith(add)) state.results[t] = state.results[t].slice(0, state.results[t].length - add.length);
+  for (const step of steps) {
+    switch (step.type) {
+      case 'wake':
+        if (state.handsFree && !state.awake) {
+          state.awake = true;
+          updateListenState();
+        }
+        break;
+      case 'text':
+        appendText(step.text, lang);
+        break;
+      case 'source':
+        routeChanged = setRoute({ source: step.lang }) || routeChanged;
+        break;
+      case 'target':
+        setRoute({ target: step.lang });
+        scheduleTranslate(0);
+        break;
+      case 'newline':
+        $('text').value += '\n';
+        state.segments.push('\n');
+        updateCount();
+        break;
+      case 'delete': {
+        const last = state.segments.pop();
+        const ta = $('text');
+        if (last && ta.value.endsWith(last)) ta.value = ta.value.slice(0, ta.value.length - last.length);
+        updateCount();
+        scheduleTranslate(0);
+        break;
       }
+      case 'cancel':
+        clearAll();
+        setStatus('Cleared.');
+        break;
+      case 'send':
+        // Wait for the last words to be translated, then send.
+        translateBox().then(sendMessage);
+        if (state.handsFree) sleep();
+        break;
+      case 'stop':
+        if (state.handsFree) sleep();
+        else stopListening();
+        break;
     }
   }
-  updateCount();
-  renderResults();
+  if (state.handsFree && state.awake) bumpIdle();
+  // A new source language may need a different recognizer: restart the microphone.
+  if (routeChanged && state.listener) restartListening();
 }
 
-function setListening(on) {
+// ---------- listening ----------
+function updateListenState() {
   const mic = $('mic');
+  const on = Boolean(state.listener);
   mic.setAttribute('aria-pressed', String(on));
-  mic.setAttribute('aria-label', on ? 'Stop dictation' : 'Start dictation');
-  $('mic-label').textContent = on ? 'Stop' : 'Speak';
+  mic.classList.toggle('waiting', on && state.handsFree && !state.awake);
+  mic.setAttribute('aria-label', on ? 'Stop listening' : 'Start dictation');
+  $('mic-label').textContent = !on ? 'Speak' : state.handsFree && !state.awake ? 'Waiting for “Hey Afara”' : 'Listening… tap to stop';
 }
 
-async function toggleMic() {
-  if (state.listening) {
-    state.listening.stop();
-    return;
-  }
-  if (!state.targets.length && state.mode === 'type') return setStatus('Choose at least one language.', true);
+function bumpIdle() {
+  clearTimeout(state.idleTimer);
+  state.idleTimer = setTimeout(sleep, SESSION_IDLE_MS);
+}
+
+// Hands-free: finish this message and go back to waiting for "Hey Afara".
+function sleep() {
+  clearTimeout(state.idleTimer);
+  state.awake = false;
+  updateListenState();
+}
+
+async function startListening() {
+  if (state.listener) return;
   const SR = self.SpeechRecognition || self.webkitSpeechRecognition;
   const route = dictationRoute(state.source, Boolean(SR));
   try {
-    state.listening = route === 'browser' ? startBrowserDictation(SR) : await startServerDictation();
-    setListening(true);
+    state.listener = route === 'browser' ? startBrowserRecognizer(SR) : await startServerRecognizer();
+    updateListenState();
+    setStatus(state.handsFree && !state.awake ? 'Say “Hey Afara” to start a message.' : 'Listening. Speak normally; pause between sentences.');
   } catch (e) {
-    state.listening = null;
-    setListening(false);
+    state.listener = null;
+    updateListenState();
     setStatus(e.message, true);
   }
 }
 
-function finishListening() {
-  state.listening = null;
-  state.drafts = {};
-  setListening(false);
-  const status = $('status');
-  if (!status.classList.contains('error')) setStatus('');
-  renderResults();
+function stopListening() {
+  const l = state.listener;
+  state.listener = null;
+  state.awake = false;
+  clearTimeout(state.idleTimer);
+  l?.stop();
+  updateListenState();
+  $('heard').textContent = '';
 }
 
-// Browser recognizer: free and on the device. Each final phrase is translated and appended.
-function startBrowserDictation(SR) {
+async function restartListening() {
+  const l = state.listener;
+  state.listener = null;
+  l?.stop();
+  await startListening();
+}
+
+// The browser's own recognizer: free and fast, for languages it supports.
+function startBrowserRecognizer(SR) {
   const rec = new SR();
   rec.lang = SPEECH_LOCALES[state.source];
   rec.continuous = true;
   rec.interimResults = true;
   let stopped = false;
-  let lastDraft = 0;
-  let queue = Promise.resolve();
 
   rec.onresult = (event) => {
     let interim = '';
@@ -493,73 +435,41 @@ function startBrowserDictation(SR) {
       const res = event.results[i];
       const said = res[0].transcript.trim();
       if (!said) continue;
-      if (res.isFinal) {
-        queue = queue.then(() => handleFinal(said));
-      } else {
-        interim += (interim ? ' ' : '') + said;
-      }
+      if (res.isFinal) handleHeard(said, state.source);
+      else interim += (interim ? ' ' : '') + said;
     }
-    const now = Date.now();
-    if (interim && state.mode === 'type' && now - lastDraft > 700 && state.targets[0]) {
-      lastDraft = now;
-      translate(interim, [state.targets[0]], state.source)
-        .then((r) => {
-          if (!state.listening) return;
-          state.drafts = { [state.targets[0]]: r.out[state.targets[0]] };
-          renderResults();
-        })
-        .catch(() => {});
-    }
+    $('heard').textContent = interim && (!state.handsFree || state.awake) ? interim : '';
   };
-
-  async function handleFinal(said) {
-    if (state.mode === 'compose') {
-      const ta = $('text');
-      ta.value += (ta.value ? ' ' : '') + said;
-      updateCount();
-      return;
-    }
-    try {
-      const r = await translate(said, state.targets, state.source);
-      appendPhrase(said, r.out, r.via, r.source);
-      setStatus('Listening...');
-    } catch (e) {
-      setStatus(e.message, true);
-    }
-  }
-
   rec.onerror = (e) => {
     if (e.error === 'no-speech' || e.error === 'aborted') return;
     stopped = true;
-    setStatus(e.error === 'not-allowed' ? 'Microphone access was blocked. Allow it in your browser settings.' : `Dictation stopped: ${e.error}.`, true);
+    setStatus(e.error === 'not-allowed' ? 'Microphone access is blocked. Allow it in your browser settings.' : `Listening stopped: ${e.error}.`, true);
+    if (state.listener === controller) stopListening();
   };
   rec.onend = () => {
-    // Browsers end recognition after a silence; keep going until the user taps Stop.
-    if (!stopped) {
+    // Browsers stop after a silence; keep listening until told to stop.
+    if (!stopped && state.listener === controller) {
       try {
         rec.start();
-        return;
       } catch {}
     }
-    queue.then(finishListening);
   };
-  rec.start();
-  setStatus('Listening... speak now.');
-  return {
+  const controller = {
     stop() {
       stopped = true;
-      rec.stop();
-      setStatus('');
+      try {
+        rec.stop();
+      } catch {}
     },
   };
+  rec.start();
+  return controller;
 }
 
-// Afara server: for languages the browser cannot recognise (for example Yoruba)
-// or "Detect language". Audio is cut into phrases on the device and each phrase
-// is sent on its own, so this works on any host, including serverless ones.
+// The Afara server: for languages the browser cannot recognise (for example Yoruba)
+// and for "Detect it for me". Speech is cut into phrases at pauses; each phrase is sent on its own.
 async function postPhrase(pcm) {
   const q = new URLSearchParams({ source: state.source, sampleRate: '16000' });
-  if (state.mode !== 'compose' && state.targets.length) q.set('targets', state.targets.join(','));
   const res = await fetch(`${API}/v1/transcribe?${q}`, {
     method: 'POST',
     headers: { 'content-type': 'application/octet-stream' },
@@ -577,7 +487,7 @@ async function postPhrase(pcm) {
   return data;
 }
 
-async function startServerDictation() {
+async function startServerRecognizer() {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the microphone.');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   const ctx = new AudioContext();
@@ -591,43 +501,31 @@ async function startServerDictation() {
   ctx.createMediaStreamSource(stream).connect(node);
 
   let queue = Promise.resolve();
-  let pendingPhrases = 0;
   let stopped = false;
-  let closed = false;
-
-  const showPending = () => {
-    const first = state.targets[0];
-    state.drafts = pendingPhrases && first && state.mode !== 'compose' ? { [first]: '…' } : {};
-    renderResults();
+  const controller = {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      cutter.flush();
+      node.port.onmessage = null;
+      stream.getTracks().forEach((t) => t.stop());
+      ctx.close().catch(() => {});
+    },
   };
 
   const cutter = new PhraseCutter({
     onPhrase: (pcm) => {
-      pendingPhrases++;
-      showPending();
+      if (!state.handsFree || state.awake) $('heard').textContent = '…';
       queue = queue.then(async () => {
         try {
           const r = await postPhrase(pcm);
-          if (state.mode === 'compose') {
-            if (r.text) {
-              const ta = $('text');
-              ta.value += (ta.value ? ' ' : '') + r.text;
-              updateCount();
-            }
-          } else if (r.command) {
-            applyCommand(r.command);
-          } else if (r.text && r.out) {
-            const lang = r.lang ?? state.lastSource ?? 'en';
-            appendPhrase(r.text, r.out, Object.fromEntries(Object.keys(r.out).map((k) => [k, k === lang ? 'same' : 'server'])), lang);
-            const missing = Object.keys(r.errors ?? {});
-            if (missing.length) setStatus(`No model yet for ${missing.map((m) => state.names[m] ?? m).join(', ')}.`, true);
-          }
+          if (r.lang && state.source === 'auto') state.detected = r.lang;
+          handleHeard(r.text, r.lang);
         } catch (e) {
           setStatus(e.message, true);
-          if (e.code === 'voice_limit' || e.code === 'no_speech') controller.stop();
+          if ((e.code === 'voice_limit' || e.code === 'no_speech') && state.listener === controller) stopListening();
         } finally {
-          pendingPhrases--;
-          showPending();
+          $('heard').textContent = '';
         }
       });
     },
@@ -636,7 +534,6 @@ async function startServerDictation() {
   let pending = [];
   let pendingLen = 0;
   node.port.onmessage = (e) => {
-    if (stopped) return;
     pending.push(e.data);
     pendingLen += e.data.length;
     if (pendingLen >= ctx.sampleRate / 10) { // about 100 ms
@@ -651,61 +548,22 @@ async function startServerDictation() {
       cutter.push(toPcm16(joined, ctx.sampleRate));
     }
   };
-
-  function release() {
-    if (closed) return;
-    closed = true;
-    node.port.onmessage = null;
-    stream.getTracks().forEach((t) => t.stop());
-    ctx.close().catch(() => {});
-  }
-
-  const controller = {
-    stop() {
-      if (stopped) return;
-      stopped = true;
-      cutter.flush();
-      release();
-      setStatus(pendingPhrases ? 'Finishing...' : '');
-      queue.then(finishListening);
-    },
-  };
-  setStatus('Listening... speak now. Each phrase is translated when you pause.');
   return controller;
 }
 
-// ---------- modes ----------
-function setMode(mode, { keepText = false } = {}) {
-  state.mode = mode;
-  $('mode-type').classList.toggle('on', mode === 'type');
-  $('mode-type').setAttribute('aria-pressed', String(mode === 'type'));
-  $('mode-compose').classList.toggle('on', mode === 'compose');
-  $('mode-compose').setAttribute('aria-pressed', String(mode === 'compose'));
-  $('write').hidden = mode !== 'compose';
-  $('text').placeholder = mode === 'compose'
-    ? 'Say or type what you want written, e.g. "Write an email about the world I want to help create"'
-    : 'Type or tap the mic and speak, in any language';
-  if (!keepText && mode === 'type') scheduleTranslate(0);
-}
-
-function setStyle(style) {
-  state.style = style;
-  store.set('style', style);
-  $('style-natural').classList.toggle('on', style === 'natural');
-  $('style-natural').setAttribute('aria-pressed', String(style === 'natural'));
-  $('style-literal').classList.toggle('on', style === 'literal');
-  $('style-literal').setAttribute('aria-pressed', String(style === 'literal'));
-  scheduleTranslate(0);
-}
-
-function updateCount() {
-  $('count').textContent = `${$('text').value.length} / 5000`;
+function clearAll() {
+  $('text').value = '';
+  state.result = null;
+  state.check = null;
+  state.segments = [];
+  updateCount();
+  renderResult();
 }
 
 // ---------- start ----------
 async function init() {
-  state.targets = store.get('targets', state.targets);
   state.source = store.get('source', 'auto');
+  state.target = store.get('target', 'ja');
   try {
     const [health, langs] = await Promise.all([api('/health'), api('/v1/languages')]);
     $('demo-banner').hidden = !health.demo;
@@ -715,52 +573,68 @@ async function init() {
   }
   state.names = Object.fromEntries(state.languages.map((l) => [l.code, l.name]));
   state.natives = Object.fromEntries(state.languages.map((l) => [l.code, l.native ?? l.name]));
-  state.targets = state.targets.filter((t) => state.names[t]).slice(0, MAX_TARGETS);
   if (state.source !== 'auto' && !state.names[state.source]) state.source = 'auto';
-  setStyle(store.get('style', 'natural'));
-  fetch(`${API}/v1/warm`).catch(() => {}); // wake the model server while the user starts typing
+  if (!state.names[state.target]) state.target = 'en';
+  fetch(`${API}/v1/warm`).catch(() => {}); // wake the model server while the user gets started
 
-  renderSource();
-  renderTargets();
-  renderResults();
+  renderPickers();
+  renderResult();
 
   $('source').addEventListener('change', (e) => {
-    state.source = e.target.value;
-    store.set('source', state.source);
-    updateToneKeys();
+    setRoute({ source: e.target.value });
     scheduleTranslate(0);
+    if (state.listener) restartListening();
+  });
+  $('target').addEventListener('change', (e) => {
+    setRoute({ target: e.target.value });
+    scheduleTranslate(0);
+  });
+  $('swap').addEventListener('click', () => {
+    const from = state.source === 'auto' ? state.detected : state.source;
+    if (!from) return setStatus('Pick the language you speak first, then swap.', true);
+    const text = state.result?.text;
+    setRoute({ source: state.target, target: from });
+    if (text) {
+      $('text').value = text;
+      updateCount();
+    }
+    scheduleTranslate(0);
+    if (state.listener) restartListening();
   });
   $('text').addEventListener('input', () => {
     updateCount();
     state.segments = [];
     scheduleTranslate(typingDelay($('text').value));
   });
-  $('mic').addEventListener('click', toggleMic);
-  $('write').addEventListener('click', writeIt);
-  $('clear').addEventListener('click', () => {
-    $('text').value = '';
-    state.results = {};
-    state.drafts = {};
-    state.checks = {};
-    state.segments = [];
-    updateCount();
-    setStatus('');
-    renderResults();
+  $('mic').addEventListener('click', () => (state.listener ? stopListening() : startListening()));
+  $('handsfree').checked = store.get('handsFree', false);
+  state.handsFree = $('handsfree').checked;
+  $('handsfree').addEventListener('change', (e) => {
+    state.handsFree = e.target.checked;
+    store.set('handsFree', state.handsFree);
+    state.awake = false;
+    if (state.handsFree && !state.listener) startListening();
+    else updateListenState();
+    if (state.handsFree) setStatus('Hands-free is on while this page is open. Say “Hey Afara” to start a message.');
   });
-  $('copy-all').addEventListener('click', () => copyText(copyAllText(
-    Object.fromEntries(state.targets.map((t) => [t, state.results[t]])), state.names), 'All translations copied.'));
-  $('mode-type').addEventListener('click', () => setMode('type'));
-  $('mode-compose').addEventListener('click', () => setMode('compose'));
-  $('style-natural').addEventListener('click', () => setStyle('natural'));
-  $('style-literal').addEventListener('click', () => setStyle('literal'));
+  $('clear').addEventListener('click', () => {
+    clearAll();
+    setStatus('');
+  });
+  $('send').addEventListener('click', sendMessage);
+  $('copy').addEventListener('click', async () => {
+    await copyText(state.result.text);
+    setStatus('Copied.');
+  });
+  $('check').addEventListener('click', runCheck);
   $('yo-keys').addEventListener('click', (e) => {
     if (e.target.tagName !== 'BUTTON') return;
     const ta = $('text');
-    const { selectionStart: s, selectionEnd: en } = ta;
-    ta.setRangeText(e.target.textContent, s, en, 'end');
+    ta.setRangeText(e.target.textContent, ta.selectionStart, ta.selectionEnd, 'end');
     ta.focus();
     ta.dispatchEvent(new Event('input'));
   });
+  if (state.handsFree) setStatus('Hands-free is on. Tap Speak once to allow the microphone, then say “Hey Afara”.');
 }
 
 init();
