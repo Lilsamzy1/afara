@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -537,6 +538,15 @@ class AfaraKeyboardService : InputMethodService() {
                 sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
                 info.text = "Sent with Enter."
             }
+            currentInputEditorInfo?.packageName in WHATSAPP -> {
+                info.text = "WhatsApp: turn on Settings › Chats › Enter is send, then tap “Use Enter to send” here."
+                actions.removeAllViews()
+                actions.addView(actionButton("Use Enter to send", primary = true) {
+                    prefs.enterToSend = true
+                    info.text = "Done. Next time “Hey Afara, send” will send in WhatsApp."
+                    renderStrip()
+                })
+            }
             else -> info.text = "This app has no Send key for keyboards. Tap its Send button."
         }
     }
@@ -713,6 +723,13 @@ class AfaraKeyboardService : InputMethodService() {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+: keep one session running across pauses and get each phrase as a
+            // segment, instead of restarting (and beeping) after every sentence. Recognizers
+            // that do not support this ignore it and fall back to onResults.
+            intent.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, SEGMENTED_SILENCE_MS)
+        }
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -721,6 +738,23 @@ class AfaraKeyboardService : InputMethodService() {
             override fun onEndOfSpeech() {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
             override fun onPartialResults(partialResults: Bundle?) {}
+
+            // Segmented sessions (Android 13+): one phrase at a time, no restart in between.
+            override fun onSegmentResults(segmentResults: Bundle) {
+                if (recognizer !== rec) return
+                val said = segmentResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!said.isNullOrEmpty()) handleHeard(said, source)
+            }
+
+            override fun onEndOfSegmentedSession() {
+                if (recognizer !== rec) return
+                if (listening) {
+                    rec.startListening(intent)
+                } else {
+                    releaseRecognizer()
+                    finishAfterStop()
+                }
+            }
 
             override fun onResults(results: Bundle?) {
                 if (recognizer !== rec) return
@@ -797,6 +831,9 @@ class AfaraKeyboardService : InputMethodService() {
 
     companion object {
         private const val SESSION_IDLE_MS = 15_000L
+        private const val SEGMENTED_SILENCE_MS = 60_000L // a segmented session ends after a minute of quiet, then restarts
+
+        private val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
         private const val KEY_SHIFT = "⇧"
         private const val KEY_BACK = "⌫"
         private const val KEY_ENTER = "⏎"

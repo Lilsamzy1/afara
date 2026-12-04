@@ -382,6 +382,25 @@ function bumpIdle() {
   state.idleTimer = setTimeout(sleep, SESSION_IDLE_MS);
 }
 
+// Hands-free needs the screen on: phones cut off a page's microphone when the screen sleeps.
+let wakeLock = null;
+async function keepScreenOn(on) {
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch {
+    wakeLock = null; // not allowed right now (for example battery saver); listening still works while the screen is on
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.handsFree && state.listener) keepScreenOn(true);
+});
+
 // Hands-free: finish this message and go back to waiting for "Hey Afara".
 function sleep() {
   clearTimeout(state.idleTimer);
@@ -396,6 +415,7 @@ async function startListening() {
   try {
     state.listener = route === 'browser' ? startBrowserRecognizer(SR) : await startServerRecognizer();
     updateListenState();
+    if (state.handsFree) keepScreenOn(true);
     setStatus(state.handsFree && !state.awake ? 'Say “Hey Afara” to start a message.' : 'Listening. Speak normally; pause between sentences.');
   } catch (e) {
     state.listener = null;
@@ -412,6 +432,7 @@ function stopListening() {
   l?.stop();
   updateListenState();
   $('heard').textContent = '';
+  keepScreenOn(false);
 }
 
 async function restartListening() {
@@ -615,7 +636,8 @@ async function init() {
     state.awake = false;
     if (state.handsFree && !state.listener) startListening();
     else updateListenState();
-    if (state.handsFree) setStatus('Hands-free is on while this page is open. Say “Hey Afara” to start a message.');
+    keepScreenOn(state.handsFree && Boolean(state.listener));
+    if (state.handsFree) setStatus('Hands-free is on while this page is open; the screen stays on. Say “Hey Afara” to start a message.');
   });
   $('clear').addEventListener('click', () => {
     clearAll();
