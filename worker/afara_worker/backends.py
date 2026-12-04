@@ -1,0 +1,99 @@
+"""Real model backends for the Afara worker. All free and open:
+
+- Translation: MADLAD-400 (google/madlad400-3b-mt, Apache 2.0, 400+ languages)
+- Speech-to-text: Whisper through faster-whisper (MIT)
+- Language detection: Lingua (Apache 2.0)
+
+Heavy imports happen inside __init__ so the HTTP layer can be tested without them.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+
+# Sentence ends for Latin scripts and Japanese/Chinese full stops.
+_SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s+|(?<=[。！？])")
+
+
+def split_sentences(text: str, max_chars: int = 400) -> list[str]:
+    """Split text into sentence-sized chunks so long inputs are not cut off."""
+    parts = [p.strip() for p in _SENTENCE_END.split(text) if p and p.strip()]
+    chunks: list[str] = []
+    for part in parts or [text.strip()]:
+        while len(part) > max_chars:
+            cut = part.rfind(" ", 0, max_chars)
+            cut = cut if cut > max_chars // 2 else max_chars
+            chunks.append(part[:cut].strip())
+            part = part[cut:].strip()
+        if part:
+            chunks.append(part)
+    return chunks
+
+
+def pcm16_to_float32(pcm: bytes, sample_rate: int):
+    """16-bit little-endian PCM to 16 kHz float32 in [-1, 1], as Whisper expects."""
+    import numpy as np
+
+    audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+    if sample_rate != 16000 and audio.size:
+        n = int(round(audio.size * 16000 / sample_rate))
+        audio = np.interp(np.linspace(0, audio.size - 1, n), np.arange(audio.size), audio).astype(np.float32)
+    return audio
+
+
+class ModelBackends:
+    def __init__(self):
+        import torch
+        from faster_whisper import WhisperModel
+        from lingua import LanguageDetectorBuilder
+        from transformers import T5ForConditionalGeneration, T5Tokenizer
+
+        cuda = torch.cuda.is_available()
+        self.device = "cuda" if cuda else "cpu"
+
+        mt_name = os.environ.get("AFARA_MT_MODEL", "google/madlad400-3b-mt")
+        self.tokenizer = T5Tokenizer.from_pretrained(mt_name)
+        self.mt = T5ForConditionalGeneration.from_pretrained(
+            mt_name, torch_dtype=torch.float16 if cuda else torch.float32
+        ).to(self.device)
+        self.mt.eval()
+        self.torch = torch
+
+        whisper_name = os.environ.get("AFARA_WHISPER_MODEL", "large-v3")
+        self.whisper = WhisperModel(whisper_name, device=self.device, compute_type="float16" if cuda else "int8")
+
+        self.detector = LanguageDetectorBuilder.from_all_languages().with_preloaded_language_models().build()
+
+    def translate(self, text: str, source: str | None, target: str) -> str:
+        # MADLAD-400 picks the output language from a "<2xx>" prefix; it reads the source itself.
+        chunks = split_sentences(text)
+        inputs = self.tokenizer([f"<2{target}> {c}" for c in chunks], return_tensors="pt", padding=True).to(self.device)
+        with self.torch.inference_mode():
+            out = self.mt.generate(**inputs, max_new_tokens=512, num_beams=4)
+        parts = self.tokenizer.batch_decode(out, skip_special_tokens=True)
+        joiner = "" if target in ("ja", "zh", "th") else " "
+        return joiner.join(p.strip() for p in parts)
+
+    def detect(self, text: str) -> tuple[str, float]:
+        values = self.detector.compute_language_confidence_values(text)
+        if not values:
+            raise ValueError("no language detected")
+        top = values[0]
+        code = top.language.iso_code_639_1.name.lower()
+        # Lingua splits Norwegian into Bokmal (nb) and Nynorsk (nn); Afara uses "no".
+        return {"nb": "no", "nn": "no"}.get(code, code), float(top.value)
+
+    def transcribe(self, pcm: bytes, sample_rate: int, language: str | None) -> tuple[str, str | None]:
+        audio = pcm16_to_float32(pcm, sample_rate)
+        if audio.size < 1600:  # under 0.1 s
+            return "", language
+        try:
+            segments, info = self.whisper.transcribe(audio, language=language, beam_size=5, vad_filter=True)
+            text = " ".join(s.text.strip() for s in segments).strip()
+        except ValueError:
+            # Whisper has no model for some languages (for example Igbo, Zulu, Xhosa).
+            # Fall back to letting Whisper detect the language itself.
+            segments, info = self.whisper.transcribe(audio, language=None, beam_size=5, vad_filter=True)
+            text = " ".join(s.text.strip() for s in segments).strip()
+        return text, info.language

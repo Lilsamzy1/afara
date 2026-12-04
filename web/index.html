@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Afara: type or speak in any language</title>
+  <meta name="description" content="Afara is a free, open-source translator. Type or speak in your own language and get up to five languages at once.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="32" height="32">
+      <div>
+        <h1>Afara</h1>
+        <p class="tagline">Type or speak in any language. Get up to five at once.</p>
+      </div>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="banner" hidden>
+    Demo server: results are labelled, not translated. Connect the model worker for real translation.
+  </div>
+
+  <main>
+    <section class="panel input-panel" aria-labelledby="input-heading">
+      <h2 id="input-heading" class="sr-only">Your text</h2>
+      <div class="row controls">
+        <label class="field">
+          <span>From</span>
+          <select id="source"></select>
+        </label>
+        <div class="segmented" role="group" aria-label="Mode">
+          <button type="button" id="mode-type" class="seg on" aria-pressed="true">Translate</button>
+          <button type="button" id="mode-compose" class="seg" aria-pressed="false">Write for me</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Style">
+          <button type="button" id="style-natural" class="seg on" aria-pressed="true">Natural</button>
+          <button type="button" id="style-literal" class="seg" aria-pressed="false">Literal</button>
+        </div>
+      </div>
+
+      <div class="editor">
+        <textarea id="text" rows="6" maxlength="5000" placeholder="Type or tap the mic and speak, in any language" aria-label="Text to translate"></textarea>
+        <div class="editor-bar">
+          <button type="button" id="mic" class="mic" aria-pressed="false" aria-label="Start dictation">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+            <span id="mic-label">Speak</span>
+          </button>
+          <button type="button" id="write" class="primary" hidden>Write it</button>
+          <button type="button" id="clear" class="ghost">Clear</button>
+          <span id="count" class="muted">0 / 5000</span>
+        </div>
+        <div id="yo-keys" class="tone-keys" hidden aria-label="Yoruba letters">
+          <button type="button">ẹ</button><button type="button">ọ</button><button type="button">ṣ</button>
+          <button type="button">à</button><button type="button">á</button><button type="button">è</button><button type="button">é</button>
+          <button type="button">ì</button><button type="button">í</button><button type="button">ò</button><button type="button">ó</button>
+          <button type="button">ù</button><button type="button">ú</button><button type="button">ń</button>
+        </div>
+      </div>
+
+      <div class="targets">
+        <div class="row between">
+          <span class="label">To (up to 5)</span>
+          <span id="target-count" class="muted"></span>
+        </div>
+        <div id="target-chips" class="chips" role="group" aria-label="Target languages"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="out-heading">
+      <div class="row between">
+        <h2 id="out-heading">Translations</h2>
+        <button type="button" id="copy-all" class="ghost" disabled>Copy all</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="results" class="results" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Free and open source (Apache 2.0). Nothing you type or say is stored. <a href="privacy.html">Privacy</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

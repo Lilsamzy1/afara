@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Afara</string>
+    <string name="ime_name">Afara Keyboard</string>
+    <string name="subtype_label">Afara</string>
+</resources>

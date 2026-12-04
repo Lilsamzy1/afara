@@ -1,0 +1,41 @@
+name: Android
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.AFARA_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the keyboard APK (debug, for testers)
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afara-keyboard-debug-apk
+          path: android/keyboard/build/outputs/apk/debug/*.apk
+      - name: Build the signed release bundle (Google Play)
+        if: env.HAS_KEYSTORE == 'true'
+        working-directory: android
+        env:
+          AFARA_KEYSTORE_PASSWORD: ${{ secrets.AFARA_KEYSTORE_PASSWORD }}
+          AFARA_KEY_ALIAS: ${{ secrets.AFARA_KEY_ALIAS }}
+          AFARA_KEY_PASSWORD: ${{ secrets.AFARA_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.AFARA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/afara-release.jks"
+          AFARA_KEYSTORE_FILE="$RUNNER_TEMP/afara-release.jks" ./gradlew --no-daemon bundleRelease
+      - if: env.HAS_KEYSTORE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: afara-keyboard-release-aab
+          path: android/keyboard/build/outputs/bundle/release/*.aab

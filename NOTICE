@@ -1,0 +1,13 @@
+Afara
+Copyright 2026 Boluwatife Ogunsina and Afara contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+At runtime Afara can use these separately licensed components. They are not
+included in this repository; they are downloaded when you install or run them:
+- MADLAD-400 translation model (Google), Apache License 2.0
+- Whisper speech model (OpenAI) via faster-whisper, MIT License
+- Lingua language detector, Apache License 2.0
+- LibreTranslate (optional), GNU AGPL 3.0, run as a separate service
+- Google ML Kit on-device translation and language ID (Android), under Google's ML Kit terms
+- kotlinx.coroutines, Apache License 2.0

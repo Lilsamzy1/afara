@@ -1,0 +1,15 @@
+{
+  "name": "afara-server",
+  "version": "0.1.0",
+  "description": "Afara API server: free, open-source translation for any app or workflow.",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  }
+}

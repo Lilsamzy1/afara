@@ -1,0 +1,42 @@
+# Runs the full free stack: API server + web app, and the open-model worker.
+# Needs Docker with the NVIDIA container toolkit for GPU speed.
+#   cp .env.example .env   # then set AFARA_SECRET and AFARA_WORKER_TOKEN
+#   docker compose up -d
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      AFARA_SECRET: ${AFARA_SECRET:?set AFARA_SECRET in .env}
+      AFARA_WORKER_URL: http://worker:9000
+      AFARA_WORKER_TOKEN: ${AFARA_WORKER_TOKEN:?set AFARA_WORKER_TOKEN in .env}
+      AFARA_TRUST_PROXY: ${AFARA_TRUST_PROXY:-false}
+      AFARA_COMPOSE_URL: ${AFARA_COMPOSE_URL:-}
+      AFARA_COMPOSE_MODEL: ${AFARA_COMPOSE_MODEL:-}
+    volumes:
+      - afara-data:/data
+    depends_on:
+      - worker
+    restart: unless-stopped
+
+  worker:
+    build: ./worker
+    environment:
+      AFARA_WORKER_TOKEN: ${AFARA_WORKER_TOKEN}
+    volumes:
+      - afara-models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  afara-data:
+  afara-models:
