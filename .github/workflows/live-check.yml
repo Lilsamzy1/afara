@@ -32,6 +32,8 @@ jobs:
           head -c 32000 /dev/zero > silence.pcm
           curl -sS -m 130 -w '\nHTTP %{http_code} in %{time_total}s\n' -H 'content-type: application/octet-stream' --data-binary @silence.pcm "$BASE/v1/transcribe?source=auto&targets=fr&sampleRate=16000"
       - name: Translate
-        run: curl -sS -m 130 -w '\nHTTP %{http_code} in %{time_total}s\n' -H 'content-type: application/json' -d '{"text":"See you at six","source":"en","targets":["yo"]}' "$BASE/v1/translate"
+        run: |
+          curl -sS -m 130 -w '\nHTTP %{http_code} in %{time_total}s\n' -H 'content-type: application/json' -d '{"text":"See you at six","source":"en","targets":["yo"]}' "$BASE/v1/translate"
       - name: App page headers
-        run: curl -sSI -m 30 "$BASE/app" | grep -i -E "^HTTP|permissions-policy|content-security|location"
+        run: |
+          curl -sSI -m 30 "$BASE/app" | grep -i -E "^HTTP|permissions-policy|content-security|location"
