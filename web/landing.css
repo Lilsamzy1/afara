@@ -90,7 +90,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
   box-shadow: 0 1px 2px rgba(14, 16, 51, 0.06), 0 8px 24px rgba(14, 16, 51, 0.06);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
-.brand img { display: block; width: 48px; height: auto; }
+.brand img { display: block; width: 52px; height: auto; }
 .brand span { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.04em; }
 .nav ul { list-style: none; margin: 0 auto; padding: 0; display: flex; gap: 26px; }
 .nav ul a { text-decoration: none; color: var(--muted); font-size: 0.97rem; }
@@ -155,9 +155,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 .bank-lang { display: block; color: var(--muted); font-size: 0.95rem; margin-bottom: 8px; }
 .said { margin: 0; font-family: var(--text); font-size: clamp(1.1rem, 2vw, 1.4rem); line-height: 1.35; }
 .heard { margin: 0; font-family: var(--text); font-size: clamp(1.9rem, 4.2vw, 3.3rem); line-height: 1.12; letter-spacing: -0.015em; color: var(--indigo); }
-.bridge { width: 100%; height: auto; overflow: visible; margin-bottom: 0.25em; }
-.bridge .cable { fill: none; stroke: var(--brass); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.bridge .hangers path { stroke: var(--brass); stroke-width: 1.6; opacity: 0.8; }
+.bridge { width: 100%; height: auto; overflow: visible; margin-bottom: 0.1em; }
+.bridge .cable { fill: none; stroke: var(--brass); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
 .bridge .tower { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
 .bridge .deck { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
 .span.is-crossing .cable { stroke-dashoffset: 1; }
@@ -304,7 +304,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
   font-size: 0.95rem;
 }
 .foot p { margin: 0; }
-.brand-sm img { width: 32px; }
+.brand-sm img { width: 36px; }
 .brand-sm span { font-size: 1.1rem; }
 .foot-links { margin-left: auto !important; display: flex; gap: 20px; }
 

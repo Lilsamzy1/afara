@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Afara: one bridge crest that is an A, with a tower made of F and R. Generated with web/icon.svg. -->
+<!-- Afara: one suspension-bridge tower. Generated with web/icon.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
     <path android:fillColor="#1C2363" android:pathData="M14,0h36a14,14 0,0 1,14 14v36a14,14 0,0 1,-14 14h-36a14,14 0,0 1,-14 -14v-36a14,14 0,0 1,14 -14z" />
-    <group android:translateX="8.000" android:translateY="11.000" android:scaleX="0.4000" android:scaleY="0.4000">
-            <path android:strokeColor="#E2AA3C" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4.0 94L60.0 5L116.0 94" />
-            <path android:strokeColor="#FFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M60.0 5V94M60.0 40H82.0M60.0 58H81.0M65.0 40A9.0 9.0 0 0 1 65.0 58M68.0 58L83.0 84" />
-            <path android:strokeColor="#FFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5 84H115" />
+    <group>
+        <clip-path android:pathData="M4,9h56v46h-56z" />
+        <group android:translateX="4.000" android:translateY="9.320" android:scaleX="0.2800" android:scaleY="0.2800">
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M84 34.7V112M116 34.7V112M68 61.5V112M132 61.5V112M52 80.8V112M148 80.8V112M36 94.1V112M164 94.1V112M20 102.8V112M180 102.8V112" />
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M93 14Q58 96 4 106" />
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M107 14Q142 96 196 106" />
+            <path android:fillColor="#FFFFFF" android:pathData="M85.0 150.0L90.0 12.0L97.0 12.0L94.0 150.0Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M115.0 150.0L110.0 12.0L103.0 12.0L106.0 150.0Z" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="10" android:strokeLineCap="butt" android:pathData="M0 117.0H200" />
+            <path android:fillColor="#FFFFFF" android:pathData="M89,13h22v9h-22z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M89,48h22v7h-22z" />
+        </group>
     </group>
 </vector>
