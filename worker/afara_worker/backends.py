@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 
 # Sentence ends for Latin scripts and Japanese/Chinese full stops.
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s+|(?<=[。！？])")
@@ -127,12 +128,20 @@ class ModelBackends:
         audio = pcm16_to_float32(pcm, sample_rate)
         if audio.size < 1600:  # under 0.1 s
             return "", language
+        def run(lang):
+            segments, info = self.whisper.transcribe(audio, language=lang, beam_size=5, vad_filter=True)
+            return " ".join(s.text.strip() for s in segments).strip(), info.language
+
         try:
-            segments, info = self.whisper.transcribe(audio, language=language, beam_size=5, vad_filter=True)
-            text = " ".join(s.text.strip() for s in segments).strip()
-        except ValueError:
-            # Whisper has no model for some languages (for example Igbo, Zulu, Xhosa).
-            # Fall back to letting Whisper detect the language itself.
-            segments, info = self.whisper.transcribe(audio, language=None, beam_size=5, vad_filter=True)
-            text = " ".join(s.text.strip() for s in segments).strip()
-        return text, info.language
+            return run(language)
+        except Exception as first:  # noqa: BLE001
+            if language is None:
+                # Nothing that sounds like speech (silence, noise): Whisper cannot pick a language.
+                print(f"transcribe: no speech detected ({type(first).__name__})", file=sys.stderr)
+                return "", None
+            # Whisper has no model for some languages (for example Igbo, Zulu, Xhosa): let it detect.
+            try:
+                return run(None)
+            except Exception as second:  # noqa: BLE001
+                print(f"transcribe: no speech detected ({type(second).__name__})", file=sys.stderr)
+                return "", language

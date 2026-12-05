@@ -211,6 +211,18 @@ describe('phrase transcription over HTTP', () => {
     }
   });
 
+  test('a failing speech model gives a clear 502, not a generic 500', async () => {
+    const broken = { name: 'b', supports: async () => true, translate: async ({ text }) => ({ text }), transcribe: async () => { throw new Error('worker /transcribe returned 500'); } };
+    const s = await startServer({ providers: { translators: [broken], detectors: [], transcriber: broken } });
+    try {
+      const r = await send(s, 'source=auto', audio(500));
+      assert.equal(r.status, 502);
+      assert.equal(r.body.error.code, 'speech_failed');
+    } finally {
+      await s.close();
+    }
+  });
+
   test('warm wakes providers without waiting', async () => {
     let woke = 0;
     const p = { name: 'p', supports: async () => true, translate: async ({ text }) => ({ text }), warm: async () => { woke++; } };

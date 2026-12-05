@@ -161,7 +161,14 @@ export function createApp(config, engine) {
       let pcm = await readRaw(req, config.maxAudioBytes);
       if (pcm.length % 2) pcm = pcm.subarray(0, pcm.length - 1);
       voice.add(who.id, pcm.length / 2 / sampleRate);
-      const heard = await engine.transcribe({ pcm, sampleRate, language: source });
+      let heard;
+      try {
+        heard = await engine.transcribe({ pcm, sampleRate, language: source });
+      } catch (e) {
+        if (e instanceof EngineError) throw e;
+        log(`transcribe failed: ${e.message}`);
+        throw new HttpError(502, 'speech_failed', 'That phrase could not be heard clearly. Try saying it again.');
+      }
       const lang = source !== 'auto' ? source : heard.language && isSupported(heard.language) ? heard.language : null;
       if (!heard.text) return { lang, text: '' };
       if (!targets.length) return { lang, text: heard.text };

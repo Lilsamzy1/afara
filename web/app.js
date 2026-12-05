@@ -544,7 +544,8 @@ async function startServerRecognizer() {
           if (r.lang && state.source === 'auto') state.detected = r.lang;
           handleHeard(r.text, r.lang);
         } catch (e) {
-          setStatus(e.message, true);
+          // A phrase that could not be heard (noise, a cough) is skipped quietly; keep listening.
+          if (e.code !== 'speech_failed') setStatus(e.message, true);
           if ((e.code === 'voice_limit' || e.code === 'no_speech') && state.listener === controller) stopListening();
         } finally {
           $('heard').textContent = '';
