@@ -1,26 +1,73 @@
-// Home page: the bridge demo and the copy buttons. No dependencies.
+// Home page: the language chips in the headline, the bridge demo, the word reveal and the copy buttons.
 
 const EXAMPLES = [
-  { command: '“Hey Afara, send it in Japanese.”', from: 'English', fromCode: 'en', said: 'I’ll be there at six.', to: 'Japanese', toCode: 'ja', heard: '6時に行きます。' },
-  { command: '“Hey Afara, I’m speaking French. Send it in English.”', from: 'French', fromCode: 'fr', said: 'On se voit demain matin ?', to: 'English', toCode: 'en', heard: 'See you tomorrow morning?' },
-  { command: '“Hey Afara, send it in Yoruba.”', from: 'English', fromCode: 'en', said: 'Good morning, Mama. Did you sleep well?', to: 'Yoruba', toCode: 'yo', heard: 'Ẹ káàárọ̀ Màmá. Ṣé ẹ sùn dáadáa?' },
-  { command: '“Hey Afara, send it in Spanish.”', from: 'English', fromCode: 'en', said: 'Where is the train station?', to: 'Spanish', toCode: 'es', heard: '¿Dónde está la estación de tren?' },
+  { from: 'Yoruba', fromNative: 'Yorùbá', fromCode: 'yo', to: 'French', toNative: 'Français', toCode: 'fr',
+    said: 'Ẹ káàárọ̀, ṣé dáadáa ni?', heard: 'Bonjour, vous allez bien ?' },
+  { from: 'French', fromNative: 'Français', fromCode: 'fr', to: 'Japanese', toNative: '日本語', toCode: 'ja',
+    said: 'On se voit demain à six heures ?', heard: '明日の6時に会いましょうか？' },
+  { from: 'Spanish', fromNative: 'Español', fromCode: 'es', to: 'Yoruba', toNative: 'Yorùbá', toCode: 'yo',
+    said: '¿Ya comiste?', heard: 'Ṣé o ti jẹun?' },
+  { from: 'Japanese', fromNative: '日本語', fromCode: 'ja', to: 'Spanish', toNative: 'Español', toCode: 'es',
+    said: 'ありがとう、また明日。', heard: 'Gracias, hasta mañana.' },
+  { from: 'Yoruba', fromNative: 'Yorùbá', fromCode: 'yo', to: 'English', toNative: 'English', toCode: 'en',
+    said: 'Mo ń bọ̀ ní agogo mẹ́fà.', heard: 'I’m coming at six o’clock.' },
+  { from: 'English', fromNative: 'English', fromCode: 'en', to: 'Yoruba', toNative: 'Yorùbá', toCode: 'yo',
+    said: 'Good morning, Mama. Did you sleep well?', heard: 'Ẹ káàárọ̀ Màmá. Ṣé ẹ sùn dáadáa?' },
 ];
 
 const $ = (id) => document.getElementById(id);
-const span = document.querySelector('.span');
-const buttons = [...document.querySelectorAll('.pairs button')];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const span = document.querySelector('.span');
+const pairs = document.querySelector('.pairs');
+
+const buttons = EXAMPLES.map((ex, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = `${ex.from} to ${ex.to}`;
+  b.setAttribute('aria-pressed', String(i === 0));
+  pairs.append(b);
+  return b;
+});
+
+// Size a chip to its text so the headline reflows smoothly.
+function fitChip(chip, text) {
+  const probe = text.cloneNode(true);
+  probe.style.cssText = 'position:absolute;visibility:hidden;transition:none;transform:none';
+  chip.append(probe);
+  const pad = parseFloat(getComputedStyle(chip).paddingLeft) * 2;
+  chip.style.width = `${probe.getBoundingClientRect().width + pad}px`;
+  probe.remove();
+}
+
+function setChip(id, value, lang, animate) {
+  const text = $(id);
+  const chip = text.parentElement;
+  if (!animate) {
+    text.textContent = value;
+    text.lang = lang;
+    fitChip(chip, text);
+    return;
+  }
+  text.classList.add('is-out');
+  setTimeout(() => {
+    text.textContent = value;
+    text.lang = lang;
+    fitChip(chip, text);
+    text.classList.replace('is-out', 'is-in');
+    void text.offsetWidth;
+    text.classList.remove('is-in');
+  }, 280);
+}
 
 let index = 0;
-let timer = null;
-let paused = false;
-
 function show(i, animate = !still) {
   index = i;
   const ex = EXAMPLES[i];
   buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-  $('demo-command').textContent = ex.command;
+  setChip('chip-from', ex.fromNative, ex.fromCode, animate);
+  setChip('chip-to', ex.toNative, ex.toCode, animate);
+  $('demo-command').textContent =
+    ex.from === 'English' ? `“Hey Afara, send it in ${ex.to}.”` : `“Hey Afara, I’m speaking ${ex.from}. Send it in ${ex.to}.”`;
   $('demo-from-lang').textContent = `You say, in ${ex.from}`;
   $('demo-to-lang').textContent = `They read, in ${ex.to}`;
   $('demo-said').textContent = ex.said;
@@ -28,47 +75,74 @@ function show(i, animate = !still) {
   $('demo-heard').textContent = ex.heard;
   $('demo-heard').lang = ex.toCode;
   if (!animate) return;
-  // Draw the bridge across, then let the translation land on the far bank.
   span.classList.remove('is-crossed');
   span.classList.add('is-crossing');
   void span.offsetWidth;
   span.classList.replace('is-crossing', 'is-crossed');
 }
 
+let timer = null;
+let paused = false;
 function schedule() {
   clearTimeout(timer);
   if (still || paused) return;
   timer = setTimeout(() => {
     if (!document.hidden) show((index + 1) % EXAMPLES.length);
     schedule();
-  }, 5200);
+  }, 4800);
 }
-
 buttons.forEach((b, n) =>
   b.addEventListener('click', () => {
-    paused = true; // once someone picks an example, stop moving it under them
+    paused = true; // once someone picks an example, stop changing it under them
     clearTimeout(timer);
     show(n);
   }),
 );
 const demo = document.querySelector('.demo');
-demo.addEventListener('mouseenter', () => { clearTimeout(timer); });
-demo.addEventListener('mouseleave', () => schedule());
-demo.addEventListener('focusin', () => { clearTimeout(timer); });
+demo.addEventListener('mouseenter', () => clearTimeout(timer));
+demo.addEventListener('mouseleave', schedule);
+demo.addEventListener('focusin', () => clearTimeout(timer));
 
-show(0);
-schedule();
+document.fonts.ready.then(() => {
+  show(0, false);
+  schedule();
+});
+addEventListener('resize', () => {
+  fitChip($('chip-from').parentElement, $('chip-from'));
+  fitChip($('chip-to').parentElement, $('chip-to'));
+});
+
+// The "hello" paragraph darkens word by word as it scrolls into view.
+const reveal = document.querySelector('.reveal');
+if (reveal) {
+  const words = reveal.textContent.trim().split(/\s+/);
+  reveal.innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(' ');
+  const spans = [...reveal.querySelectorAll('.w')];
+  if (still) {
+    spans.forEach((s) => s.classList.add('on'));
+  } else {
+    const update = () => {
+      const r = reveal.getBoundingClientRect();
+      const vh = innerHeight;
+      const progress = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.35)));
+      const n = Math.round(progress * spans.length);
+      spans.forEach((s, i) => s.classList.toggle('on', i < n));
+    };
+    addEventListener('scroll', update, { passive: true });
+    update();
+  }
+}
 
 // Copy buttons for the connector address and the curl example.
 for (const btn of document.querySelectorAll('.copy')) {
   btn.addEventListener('click', async () => {
-    const text = $(btn.dataset.copy).textContent;
+    const el = $(btn.dataset.copy);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(el.textContent);
       btn.textContent = 'Copied';
     } catch {
       const range = document.createRange();
-      range.selectNodeContents($(btn.dataset.copy));
+      range.selectNodeContents(el);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
       btn.textContent = 'Selected';

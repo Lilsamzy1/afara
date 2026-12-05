@@ -4,136 +4,171 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Afara: speak in your language, send it in theirs</title>
-  <meta name="description" content="Afara is a free, open-source translator. Speak or type in your own language and send it in another. 44 languages, including Yoruba. Works in the browser, as an Android keyboard, through an API, and inside AI assistants.">
-  <meta name="theme-color" content="#1c2363">
+  <meta name="description" content="Afara is a free, open-source translator for the messages you send. Speak or type in your own language and send it in another. 44 languages, including Yoruba. Works in the browser, as an Android keyboard, through an API, and inside AI assistants.">
+  <meta name="theme-color" content="#ececef">
   <meta property="og:title" content="Afara: speak in your language, send it in theirs">
   <meta property="og:description" content="A free, open-source translator for messages. Say “Hey Afara, send it in Japanese” and talk.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="Afara for AI agents">
-  <link rel="preload" href="fonts/BricolageGrotesque.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/InterDisplay-SemiBold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/InterDisplay-Regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="fonts/Literata.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="landing.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="cloth">
-    <nav class="bar" aria-label="Main">
-      <a class="mark" href="/" aria-label="Afara home">
-        <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 34C11 17 21 9 32 9s21 8 28 25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M4 37h56M18 37v-9M32 37V22M46 37v-9" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="/" aria-label="Afara home">
+        <img src="logo.svg" alt="" width="54" height="29">
         <span>Afara</span>
       </a>
       <ul>
+        <li><a href="#how">How it works</a></li>
         <li><a href="#agents">For AI agents</a></li>
-        <li><a href="https://github.com/Lilsamzy1/afara">Source code</a></li>
-        <li><a class="nav-cta" href="/app">Open Afara</a></li>
+        <li><a href="#faq">Questions</a></li>
       </ul>
+      <a class="pill pill-dark pill-sm" href="/app">Open Afara</a>
     </nav>
-
-    <div class="hero">
-      <h1>Speak in your language.<br>Send it in theirs.</h1>
-      <p class="hero-sub">Afara is a free translator for the messages you send. Tell it where the message is going, then talk or type the way you normally would.</p>
-
-      <figure class="demo" aria-label="Example: what you say, and what they receive">
-        <p class="demo-command" id="demo-command">“Hey Afara, send it in Japanese.”</p>
-        <div class="span">
-          <div class="bank bank-from">
-            <span class="bank-lang" id="demo-from-lang">You say, in English</span>
-            <p class="said" id="demo-said" lang="en">I’ll be there at six.</p>
-          </div>
-          <svg class="arc" viewBox="0 0 220 80" preserveAspectRatio="none" aria-hidden="true">
-            <path id="demo-arc" d="M6 74C40 20 80 8 110 8s70 12 104 66" pathLength="1"/>
-            <path class="deck" d="M6 76h208"/>
-          </svg>
-          <div class="bank bank-to">
-            <span class="bank-lang" id="demo-to-lang">They read, in Japanese</span>
-            <p class="heard" id="demo-heard" lang="ja">6時に行きます。</p>
-          </div>
-        </div>
-        <div class="pairs" role="group" aria-label="Show another example">
-          <button type="button" aria-pressed="true" data-i="0">English to Japanese</button>
-          <button type="button" aria-pressed="false" data-i="1">French to English</button>
-          <button type="button" aria-pressed="false" data-i="2">English to Yoruba</button>
-          <button type="button" aria-pressed="false" data-i="3">English to Spanish</button>
-        </div>
-      </figure>
-
-      <div class="hero-actions">
-        <a class="btn btn-brass" href="/app">Open Afara in your browser</a>
-        <a class="btn btn-line" href="#where">The Android keyboard</a>
-      </div>
-    </div>
   </header>
 
   <main id="main">
-    <section class="block" aria-labelledby="how">
-      <h2 id="how">Three things to say</h2>
+    <section class="hero" aria-labelledby="hero-h">
+      <p class="tag">Free and open source, in 44 languages</p>
+      <h1 id="hero-h">
+        <span class="line" aria-hidden="true">Speak in <span class="chip chip-from"><span class="chip-text" id="chip-from" lang="yo">Yorùbá</span></span></span>
+        <span class="line" aria-hidden="true">send it in <span class="chip chip-to"><span class="chip-text" id="chip-to" lang="fr">Français</span></span></span>
+        <span class="sr-only">Speak in your language, send it in theirs.</span>
+      </h1>
+      <p class="hero-sub">Afara is a free translator for the messages you send. Tell it which language the message is going to, then talk or type the way you normally would.</p>
+      <div class="actions">
+        <a class="pill pill-dark" href="/app">Open Afara in your browser</a>
+        <a class="pill pill-light" href="#agents">Connect an AI assistant</a>
+      </div>
+
+      <figure class="demo" aria-label="Example: what you say, and what they receive">
+        <p class="demo-command" id="demo-command">“Hey Afara, I’m speaking Yoruba. Send it in French.”</p>
+        <div class="span">
+          <div class="bank">
+            <span class="bank-lang" id="demo-from-lang">You say, in Yoruba</span>
+            <p class="said" id="demo-said" lang="yo">Ẹ káàárọ̀, ṣé dáadáa ni?</p>
+          </div>
+          <svg class="bridge" viewBox="0 0 220 84" aria-hidden="true">
+            <g class="hangers"><path d="M44 47V70M62 58V70M80 65V70M140 65V70M158 58V70M176 47V70"/></g>
+            <path id="demo-cable" class="cable" d="M24 8Q110 126 196 8" pathLength="1"/>
+            <g class="towers"><rect x="19" y="4" width="10" height="74" rx="2"/><rect x="191" y="4" width="10" height="74" rx="2"/></g>
+            <path class="deck" d="M4 70H216"/>
+          </svg>
+          <div class="bank bank-to">
+            <span class="bank-lang" id="demo-to-lang">They read, in French</span>
+            <p class="heard" id="demo-heard" lang="fr">Bonjour, vous allez bien ?</p>
+          </div>
+        </div>
+        <div class="pairs" role="group" aria-label="Show another example"></div>
+      </figure>
+    </section>
+
+    <section class="marquee" aria-label="Good morning, in some of Afara’s languages">
+      <p class="marquee-label">Good morning, in a few of Afara’s 44 languages</p>
+      <div class="track">
+        <ul class="belt">
+          <li lang="yo">Ẹ káàárọ̀</li><li lang="fr">Bonjour</li><li lang="ja">おはようございます</li><li lang="es">Buenos días</li><li lang="ha">Ina kwana</li><li lang="ig">Ụtụtụ ọma</li><li lang="sw">Habari za asubuhi</li><li lang="pt">Bom dia</li><li lang="de">Guten Morgen</li><li lang="ar">صباح الخير</li><li lang="hi">सुप्रभात</li><li lang="ko">좋은 아침</li><li lang="zh">早上好</li><li lang="tr">Günaydın</li><li lang="en">Good morning</li>
+        </ul>
+        <ul class="belt" aria-hidden="true">
+          <li lang="yo">Ẹ káàárọ̀</li><li lang="fr">Bonjour</li><li lang="ja">おはようございます</li><li lang="es">Buenos días</li><li lang="ha">Ina kwana</li><li lang="ig">Ụtụtụ ọma</li><li lang="sw">Habari za asubuhi</li><li lang="pt">Bom dia</li><li lang="de">Guten Morgen</li><li lang="ar">صباح الخير</li><li lang="hi">सुप्रभात</li><li lang="ko">좋은 아침</li><li lang="zh">早上好</li><li lang="tr">Günaydın</li><li lang="en">Good morning</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section hello" aria-labelledby="hello-h">
+      <p class="label" id="hello-h"><span lang="yo">Ẹ n lẹ́ o!</span></p>
+      <p class="reveal">Afara helps you write to people in their language. Speak or type the way you always do, and it hands them the message in theirs. You choose the language, you read it before it goes, and you decide when it sends.</p>
+      <ul class="tags">
+        <li>Voice or typing</li>
+        <li>44 languages</li>
+        <li>Yoruba with tone marks</li>
+        <li>Android keyboard</li>
+        <li>Open API</li>
+        <li>Works with AI agents</li>
+      </ul>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-h">
+      <p class="label">How it works</p>
+      <h2 id="how-h">Three things to say</h2>
       <ol class="steps">
-        <li>
+        <li class="card">
+          <span class="num" aria-hidden="true">1</span>
           <h3>Say where it’s going</h3>
           <p class="quote">“Hey Afara, send it in Spanish.”</p>
-          <p>Nothing is sent when you set a language. Afara only listens for where the message should end up.</p>
+          <p>Setting a language never sends anything. Afara just notes where the message should end up.</p>
         </li>
-        <li>
+        <li class="card">
+          <span class="num" aria-hidden="true">2</span>
           <h3>Talk, or type</h3>
           <p class="quote">“Can we move the meeting to Thursday?”</p>
-          <p>Use your own language. The translation appears large on screen, with your words small underneath so you can check them.</p>
+          <p>Use your own language. The translation shows up large, with your own words small underneath so you can check them.</p>
         </li>
-        <li>
+        <li class="card">
+          <span class="num" aria-hidden="true">3</span>
           <h3>Send it when you’re ready</h3>
           <p class="quote">“Hey Afara, send.”</p>
-          <p>Only this sends. Change your mind with “Hey Afara, cancel”.</p>
+          <p>Only this sends. Changed your mind? Say “Hey Afara, cancel”.</p>
         </li>
       </ol>
     </section>
 
-    <section class="block" aria-labelledby="say">
-      <h2 id="say">Everything else you can say</h2>
-      <dl class="phrases">
+    <section class="section" aria-labelledby="say-h">
+      <p class="label">Voice commands</p>
+      <h2 id="say-h">Everything else you can say</h2>
+      <dl class="card phrases">
         <div><dt>“Hey Afara, I’m speaking French.”</dt><dd>Changes the language you talk in. Leave it out and Afara works it out.</dd></div>
         <div><dt>“Hey Afara, send it in Yoruba.”</dt><dd>Changes the language it goes out in, from this message on.</dd></div>
         <div><dt>“Hey Afara, new line.”</dt><dd>Starts a new line in the message.</dd></div>
         <div><dt>“Hey Afara, delete that.”</dt><dd>Removes the last thing you said.</dd></div>
         <div><dt>“Hey Afara, stop.”</dt><dd>Stops listening. Afara only listens while it is open on your screen.</dd></div>
       </dl>
-      <p class="aside">Commands are in English for now. What you dictate between them can be in any of Afara’s languages.</p>
+      <p class="note">Commands are in English for now. What you say between them can be in any of Afara’s languages.</p>
     </section>
 
-    <section class="block" id="where" aria-labelledby="where-h">
+    <section class="section" id="where" aria-labelledby="where-h">
+      <p class="label">Where it works</p>
       <h2 id="where-h">Use it wherever you write</h2>
       <div class="places">
-        <article>
+        <article class="card">
           <h3>In your browser</h3>
-          <p>Open the page, pick the two languages, press the microphone. Works on phones and computers, nothing to install.</p>
-          <a href="/app">Open Afara</a>
+          <p>Open the page, pick two languages, press the microphone. Works on phones and computers, including iPhone. Nothing to install.</p>
+          <a class="more" href="/app">Open Afara</a>
         </article>
-        <article>
+        <article class="card">
           <h3>As your Android keyboard</h3>
-          <p>Afara replaces your keyboard in WhatsApp, Gmail or any other app, so the translation lands straight in the message box. Coming to Google Play; you can build it from the source today.</p>
-          <a href="https://github.com/Lilsamzy1/afara/tree/main/android">Android source and build steps</a>
+          <p>Afara becomes your keyboard in WhatsApp, Gmail or any other app, so the translation lands straight in the message box. Coming to Google Play; you can build it from the source today.</p>
+          <a class="more" href="https://github.com/Lilsamzy1/afara/tree/main/android">Android source and build steps</a>
         </article>
-        <article>
+        <article class="card">
           <h3>In your own app</h3>
           <p>A plain HTTP API for translation, language detection and speech to text. Free keys, no card.</p>
-          <a href="https://github.com/Lilsamzy1/afara/blob/main/docs/API.md">Read the API guide</a>
+          <a class="more" href="https://github.com/Lilsamzy1/afara/blob/main/docs/API.md">Read the API guide</a>
         </article>
-        <article>
+        <article class="card">
           <h3>In AI assistants</h3>
           <p>Add Afara to Claude, ChatGPT or your own agent, and it can write in any of Afara’s languages for you.</p>
-          <a href="#agents">Connect an assistant</a>
+          <a class="more" href="#agents">Connect an assistant</a>
         </article>
       </div>
     </section>
 
-    <section class="agents" id="agents" aria-labelledby="agents-h">
-      <div class="agents-inner">
-        <h2 id="agents-h">For AI agents</h2>
+    <section class="section" id="agents" aria-labelledby="agents-h">
+      <div class="card card-ink">
+        <p class="label label-light">For AI agents</p>
+        <h2 id="agents-h">Give your assistant a bridge</h2>
         <p class="agents-sub">Afara is built to be used by software as well as people. Pick whichever your assistant or framework understands.</p>
 
         <div class="way">
-          <div class="way-text">
+          <div>
             <h3>MCP connector</h3>
-            <p>Paste this address where your assistant adds custom connectors (in Claude, add it as a custom connector). No sign-in. It adds three tools: translate, detect language and list languages.</p>
+            <p>Paste this address where your assistant adds custom connectors. No sign-in. It adds three tools: translate, detect language and list languages.</p>
           </div>
           <div class="code">
             <pre><code id="mcp-url">https://afara-lilac.vercel.app/mcp</code></pre>
@@ -142,18 +177,18 @@
         </div>
 
         <div class="way">
-          <div class="way-text">
+          <div>
             <h3>Agent skill</h3>
             <p>A short SKILL.md that teaches an agent when and how to call Afara, including how to check a translation by turning it back. Works with Claude skills and any agent that reads skill folders.</p>
           </div>
           <div class="code code-actions">
-            <a class="btn btn-brass" href="/afara-skill.zip" download>Download the skill</a>
+            <a class="pill pill-brass" href="/afara-skill.zip" download>Download the skill</a>
             <a class="plain" href="https://github.com/Lilsamzy1/afara/blob/main/skills/afara/SKILL.md">Read it first</a>
           </div>
         </div>
 
         <div class="way">
-          <div class="way-text">
+          <div>
             <h3>Plain HTTP</h3>
             <p>One request, JSON in and out. Light use needs no key. There is also an <a href="/llms.txt">llms.txt</a> that describes all of this for language models.</p>
           </div>
@@ -169,38 +204,59 @@
       </div>
     </section>
 
-    <section class="block" aria-labelledby="langs-h">
+    <section class="section" aria-labelledby="langs-h">
+      <p class="label">Languages</p>
       <h2 id="langs-h">44 languages, five to start with</h2>
       <p class="launch">
-        <span lang="en">English</span>
+        <span lang="yo">Yorùbá</span>
         <span lang="fr">Français</span>
         <span lang="ja">日本語</span>
         <span lang="es">Español</span>
-        <span lang="yo">Yorùbá</span>
+        <span lang="en">English</span>
       </p>
-      <p class="aside">These five are the ones we test by hand. Afara also translates Afrikaans, Amharic, Arabic, Bengali, Chinese, Czech, Danish, Dutch, Finnish, German, Greek, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Korean, Malay, Norwegian, Persian, Polish, Portuguese, Romanian, Russian, Somali, Swahili, Swedish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Xhosa and Zulu.</p>
+      <p class="note">These five are the ones we check by hand. Afara also translates Afrikaans, Amharic, Arabic, Bengali, Chinese, Czech, Danish, Dutch, Finnish, German, Greek, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Korean, Malay, Norwegian, Persian, Polish, Portuguese, Romanian, Russian, Somali, Swahili, Swedish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Xhosa and Zulu.</p>
     </section>
 
-    <section class="block facts" aria-labelledby="facts-h">
-      <h2 id="facts-h" class="sr-only">About Afara</h2>
-      <div>
-        <h3>Free, for everyone</h3>
-        <p>No account, no ads, no paid tier. Afara is paid for by grants, sponsors and cloud credits.</p>
+    <section class="section" id="faq" aria-labelledby="faq-h">
+      <p class="label">Questions</p>
+      <h2 id="faq-h">Questions, answered</h2>
+      <div class="faq">
+        <details class="card">
+          <summary>Is Afara really free?</summary>
+          <p>Yes. No account, no ads and no paid plan. Running costs are covered by grants, sponsors and cloud credits.</p>
+        </details>
+        <details class="card">
+          <summary>Do you keep what I say or type?</summary>
+          <p>No. Text and speech are translated in memory and then dropped. The server only logs which address was called, whether it worked and how long it took. <a href="/privacy">Read the privacy notice</a></p>
+        </details>
+        <details class="card">
+          <summary>Does it work on iPhone?</summary>
+          <p>Yes, in Safari. Open Afara and allow the microphone. The keyboard that works inside other apps is Android only for now.</p>
+        </details>
+        <details class="card">
+          <summary>How good is the Yoruba?</summary>
+          <p>Good for everyday messages, not yet for anything formal. Tone marks and greetings can slip, so press Check to read the translation back in your own language before you send it.</p>
+        </details>
+        <details class="card">
+          <summary>Can I run my own Afara?</summary>
+          <p>Yes. The code is Apache 2.0 and the models are open: MADLAD-400 for translation and Whisper for speech. The repository includes a Docker setup and a one-file deploy for Modal. <a href="https://github.com/Lilsamzy1/afara">See the code</a></p>
+        </details>
       </div>
-      <div>
-        <h3>Your words aren’t kept</h3>
-        <p>Text and speech are translated in memory and then dropped. Nothing you say or type is stored. <a href="/privacy">Privacy notice</a></p>
-      </div>
-      <div>
-        <h3>Open source</h3>
-        <p>Apache 2.0. The models are open too, so anyone can run their own Afara. <a href="https://github.com/Lilsamzy1/afara">See the code</a></p>
+    </section>
+
+    <section class="section">
+      <div class="card card-cta">
+        <p class="label">Free, open source, ready now</p>
+        <h2>Say it your way.<br>They’ll read it theirs.</h2>
+        <a class="pill pill-dark" href="/app">Open Afara</a>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <p><strong>Afara</strong> means bridge in Yoruba.</p>
-    <p><a href="/app">Open Afara</a> <a href="#agents">For AI agents</a> <a href="/privacy">Privacy</a> <a href="https://github.com/Lilsamzy1/afara">GitHub</a></p>
+    <a class="brand brand-sm" href="/" aria-label="Afara home"><img src="logo.svg" alt="" width="40" height="22"><span>Afara</span></a>
+    <p>Afara means bridge in Yoruba. © Afara, 2026</p>
+    <p class="foot-links"><a href="/privacy">Privacy</a><a href="https://github.com/Lilsamzy1/afara">GitHub</a><a href="/llms.txt">llms.txt</a></p>
   </footer>
 
   <script type="module" src="landing.js"></script>
