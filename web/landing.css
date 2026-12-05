@@ -189,8 +189,33 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 .try-card textarea:focus-visible { outline: 3px solid var(--brass); outline-offset: 0; }
 .try-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .try-row label { color: var(--muted); }
+.try-to { display: inline-flex; align-items: center; gap: 10px; flex-wrap: nowrap; min-width: 0; }
+.try-to label { white-space: nowrap; }
+.try-to select { min-width: 0; }
 .try-row select { font: 500 1rem var(--ui); color: var(--ink); background: var(--page); border: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px; max-width: 100%; }
 .try-status { color: var(--muted); font-size: 0.93rem; }
+.try-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brass);
+  color: var(--ink);
+  font-weight: 500;
+}
+.try-mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.try-mic svg rect { fill: currentColor; stroke: none; }
+.try-mic[aria-pressed="true"] { background: var(--ink); color: #fff; animation: listening 1.4s ease-in-out infinite; }
+@keyframes listening { 50% { box-shadow: 0 0 0 7px rgba(226, 170, 60, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .try-mic[aria-pressed="true"] { animation: none; } }
+.try-card.is-demo textarea { color: var(--muted); }
+.try-card.is-demo .try-result { opacity: 0.92; }
+.try-result.is-landing { animation: land 0.4s ease; }
+@keyframes land { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .try-result.is-landing { animation: none; } }
 .try-status.is-error { color: #a33a2c; }
 .try-out { margin-top: 14px; padding: 16px 4px 2px; border-top: 1px solid var(--line); }
 .try-result { margin: 0; font-family: var(--text); font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.2; color: var(--indigo); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.2em; }

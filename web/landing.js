@@ -1,3 +1,5 @@
+import { PhraseCutter, toPcm16 } from './lib.js';
+
 // Home page: the language chips in the headline, the bridge demo, the word reveal and the copy buttons.
 
 // Six pairs, twelve languages: no language appears twice.
@@ -231,13 +233,184 @@ if (tryText) {
     }
   }
   tryText.addEventListener('input', () => {
+    stopDemo();
     clearTimeout(timer);
     timer = setTimeout(translateNow, 650); // wait for a short pause in typing
   });
   select.addEventListener('change', () => {
+    stopDemo();
     clearTimeout(timer);
     translateNow();
   });
+
+  // ----- the box types its own examples until someone uses it -----
+  // These are written-out examples, so visitors who only watch do not wake the models.
+  const DEMO = [
+    { from: 'yo', to: 'ja', text: 'Ṣé o ti jẹun?', out: 'もうご飯を食べましたか？' },
+    { from: 'fr', to: 'es', text: 'On se voit demain à six heures ?', out: '¿Nos vemos mañana a las seis?' },
+    { from: 'en', to: 'sw', text: 'Thank you for coming.', out: 'Asante kwa kuja.' },
+    { from: 'de', to: 'pt', text: 'Wo ist der Bahnhof?', out: 'Onde fica a estação de trem?' },
+    { from: 'it', to: 'ko', text: 'Grazie mille!', out: '정말 감사합니다!' },
+  ];
+  const card = $('try');
+  let demoOn = true;
+  let demoTimer = null;
+  const wait = (ms) => new Promise((r) => { demoTimer = setTimeout(r, ms); });
+  function stopDemo() {
+    if (!demoOn) return;
+    demoOn = false;
+    clearTimeout(demoTimer);
+    card.classList.remove('is-demo');
+  }
+  function showDemoResult(ex) {
+    result.textContent = ex.out;
+    result.lang = ex.to;
+    result.classList.remove('is-landing');
+    void result.offsetWidth;
+    result.classList.add('is-landing');
+    $('try-detected').textContent = `Example, from ${names[ex.from] ?? ex.from}`;
+    $('try-copy').hidden = true;
+  }
+  async function runDemo() {
+    card.classList.add('is-demo');
+    if (still) {
+      const ex = DEMO[0];
+      tryText.value = ex.text;
+      select.value = ex.to;
+      showDemoResult(ex);
+      return;
+    }
+    for (let n = 0; demoOn; n = (n + 1) % DEMO.length) {
+      const ex = DEMO[n];
+      select.value = ex.to;
+      tryText.value = '';
+      result.textContent = '';
+      $('try-detected').textContent = '';
+      await wait(500);
+      for (const ch of ex.text) {
+        if (!demoOn) return;
+        tryText.value += ch;
+        await wait(55 + Math.random() * 60);
+      }
+      if (!demoOn) return;
+      await wait(450);
+      if (!demoOn) return;
+      showDemoResult(ex);
+      await wait(2600);
+    }
+  }
+  // Start when the box is on screen; stop for good once someone taps, types or talks.
+  const onScreen = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      onScreen.disconnect();
+      if (demoOn) runDemo();
+    }
+  });
+  onScreen.observe(card);
+  tryText.addEventListener('pointerdown', () => {
+    if (!demoOn) return;
+    stopDemo();
+    tryText.value = '';
+    result.textContent = '';
+    $('try-detected').textContent = '';
+  });
+  tryText.addEventListener('focus', () => {
+    if (!demoOn) return;
+    stopDemo();
+    tryText.value = '';
+    result.textContent = '';
+    $('try-detected').textContent = '';
+  });
+
+  // ----- microphone: say something, see it written and translated -----
+  const mic = $('try-mic');
+  let listening = null;
+  function setMic(on) {
+    mic.setAttribute('aria-pressed', String(on));
+    $('try-mic-label').textContent = on ? 'Stop' : 'Speak';
+  }
+  async function startMic() {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the microphone.');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const ctx = new AudioContext();
+    await ctx.audioWorklet.addModule('/pcm-worklet.js');
+    const node = new AudioWorkletNode(ctx, 'pcm-capture');
+    ctx.createMediaStreamSource(stream).connect(node);
+    let queue = Promise.resolve();
+    const cutter = new PhraseCutter({
+      onPhrase: (pcm) => {
+        queue = queue.then(async () => {
+          status('Listening… writing that down');
+          try {
+            const res = await fetch('/v1/transcribe?source=auto&sampleRate=16000', {
+              method: 'POST',
+              headers: { 'content-type': 'application/octet-stream' },
+              body: pcm.buffer,
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) throw new Error(data?.error?.message ?? 'Afara could not hear that. Try again.');
+            if (data.text) {
+              tryText.value = (tryText.value.trim() + ' ' + data.text).trim();
+              await translateNow();
+            }
+            if (listening) status('Listening… speak, then pause');
+          } catch (err) {
+            status(err.message, true);
+          }
+        });
+      },
+    });
+    let pending = [];
+    node.port.onmessage = (e) => {
+      pending.push(e.data);
+      if (pending.length >= 8) {
+        const len = pending.reduce((n, a) => n + a.length, 0);
+        const all = new Float32Array(len);
+        let o = 0;
+        for (const a of pending) { all.set(a, o); o += a.length; }
+        pending = [];
+        cutter.push(toPcm16(all, ctx.sampleRate));
+      }
+    };
+    const stopAt = setTimeout(() => stopMic(), 60000); // a demo, not a dictation session
+    return {
+      stop() {
+        clearTimeout(stopAt);
+        cutter.flush();
+        node.port.onmessage = null;
+        stream.getTracks().forEach((t) => t.stop());
+        ctx.close().catch(() => {});
+      },
+    };
+  }
+  function stopMic() {
+    if (!listening) return;
+    listening.stop();
+    listening = null;
+    setMic(false);
+    if (!$('try-status').classList.contains('is-error')) status('');
+  }
+  mic.addEventListener('click', async () => {
+    if (listening) return stopMic();
+    if (demoOn) {
+      stopDemo();
+      tryText.value = '';
+      result.textContent = '';
+      $('try-detected').textContent = '';
+    }
+    if (!warmed) fetch('/v1/warm').catch(() => {});
+    warmed = true;
+    try {
+      setMic(true);
+      status('Listening… speak, then pause');
+      listening = await startMic();
+    } catch (err) {
+      setMic(false);
+      listening = null;
+      status(err.name === 'NotAllowedError' ? 'Allow the microphone to talk to Afara.' : err.message, true);
+    }
+  });
+
   $('try-copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(result.textContent);
