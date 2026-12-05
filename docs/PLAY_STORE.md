@@ -49,7 +49,7 @@ PRIVATE BY DESIGN
 • Nothing you type or say is stored
 • Password, PIN and number fields are never translated or heard
 • Listens only while the keyboard is on screen, never in the background
-• No ads, no tracking
+• No tracking
 
 FREE AND OPEN SOURCE
 Afara is open source under the Apache 2.0 licence. Afara means "bridge" in Yoruba.
