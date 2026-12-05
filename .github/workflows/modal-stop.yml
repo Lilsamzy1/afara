@@ -1,0 +1,26 @@
+# Turns a Modal app off completely (it uses no GPU until it is deployed again).
+name: Stop a Modal app
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Modal app name"
+        default: "afara-worker-7b"
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      APP: ${{ github.event.inputs.app }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install modal
+      - name: Stop the app
+        run: |
+          if [ "$APP" = "afara-worker" ]; then echo "Refusing to stop the live worker from here."; exit 1; fi
+          modal app list
+          yes | modal app stop "$APP"
+          modal app list
