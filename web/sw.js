@@ -1,6 +1,6 @@
 // Afara's app shell, so the home-screen app opens fast and still shows its screen on a weak
 // connection. Translation and voice always go to the network; nothing you type is stored here.
-const CACHE = 'afara-shell-v1';
+const CACHE = 'afara-shell-v2';
 const SHELL = [
   '/app',
   '/style.css',

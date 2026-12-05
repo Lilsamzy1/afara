@@ -444,8 +444,8 @@ function sleep() {
 
 async function startListening() {
   if (state.listener) return;
-  // On an iPhone home-screen app, Safari's own speech recognizer is unreliable: use Afara's server.
-  const SR = IOS_HOME_SCREEN ? null : self.SpeechRecognition || self.webkitSpeechRecognition;
+  // On iPhone, Safari's own speech recognizer is unreliable (and missing in home-screen apps): use Afara's server.
+  const SR = IS_IOS ? null : self.SpeechRecognition || self.webkitSpeechRecognition;
   const route = dictationRoute(state.source, Boolean(SR));
   try {
     state.listener = route === 'browser' ? startBrowserRecognizer(SR) : await startServerRecognizer();
@@ -545,8 +545,16 @@ async function postPhrase(pcm) {
 
 async function startServerRecognizer() {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the microphone.');
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  // Safari: make the audio context while still inside the tap, or it starts paused.
   const ctx = new AudioContext();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    ctx.close().catch(() => {});
+    throw e.name === 'NotAllowedError' ? new Error('Allow the microphone to talk to Afara (Settings › Safari › Microphone on iPhone).') : e;
+  }
+  if (ctx.state !== 'running') await ctx.resume().catch(() => {});
   if (ctx.sampleRate < 16000) {
     stream.getTracks().forEach((t) => t.stop());
     await ctx.close();
@@ -555,6 +563,10 @@ async function startServerRecognizer() {
   await ctx.audioWorklet.addModule('pcm-worklet.js');
   const node = new AudioWorkletNode(ctx, 'pcm-capture');
   ctx.createMediaStreamSource(stream).connect(node);
+  // Safari only runs audio nodes that lead to the speakers: connect through a silent gain.
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
+  node.connect(mute).connect(ctx.destination);
 
   let queue = Promise.resolve();
   let stopped = false;
@@ -590,7 +602,18 @@ async function startServerRecognizer() {
 
   let pending = [];
   let pendingLen = 0;
+  let gotAudio = false;
+  // If nothing that sounds like speech arrives, say so instead of sitting there silently.
+  const quietCheck = setTimeout(() => {
+    if (state.listener !== controller || cutter.heardSpeech) return;
+    setStatus(gotAudio
+      ? 'Afara can’t hear you yet. Check the microphone isn’t muted, then speak a little closer.'
+      : 'No sound is reaching Afara. Close other apps using the microphone, then tap Speak again.', true);
+  }, 8000);
+  const stopQuiet = controller.stop;
+  controller.stop = () => { clearTimeout(quietCheck); stopQuiet(); };
   node.port.onmessage = (e) => {
+    gotAudio = true;
     pending.push(e.data);
     pendingLen += e.data.length;
     if (pendingLen >= ctx.sampleRate / 10) { // about 100 ms

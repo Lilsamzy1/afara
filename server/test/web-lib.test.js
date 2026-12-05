@@ -62,3 +62,15 @@ test('PhraseCutter splits speech at pauses and drops leading silence', async () 
   for (let i = 0; i < 25; i++) long.push(tone(100)); // talking without a pause
   assert.equal(phrases.length, 3);
 });
+
+test('PhraseCutter hears quiet speech in a quiet room (phones with noise suppression)', async () => {
+  const { PhraseCutter } = await import('../../web/lib.js');
+  const phrases = [];
+  const cut = new PhraseCutter({ onPhrase: (p) => phrases.push(p.length) });
+  const tone = (ms, amp) => Int16Array.from({ length: (16000 * ms) / 1000 }, (_, i) => Math.round(amp * Math.sin(i / 3)));
+  cut.push(tone(500, 30)); // background hiss
+  cut.push(tone(800, 300)); // quiet voice, under the old fixed threshold of 600
+  cut.push(tone(900, 30));
+  assert.equal(phrases.length, 1);
+  assert.equal(cut.heardSpeech, true);
+});
