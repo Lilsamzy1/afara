@@ -10,6 +10,10 @@
   <link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <link rel="manifest" href="/site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Afara">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Afara">
   <meta property="og:url" content="https://afara-lilac.vercel.app/">
@@ -76,6 +80,30 @@
         </div>
         <div class="pairs" role="group" aria-label="Show another example"></div>
       </figure>
+    </section>
+
+    <section class="section try" id="try" aria-labelledby="try-h">
+      <p class="label">Try it</p>
+      <h2 id="try-h">Type a message, pick a language</h2>
+      <form class="card try-card" id="try-form">
+        <label class="sr-only" for="try-text">Your message, in any language</label>
+        <textarea id="try-text" rows="3" maxlength="500" placeholder="Type in any language, like “Ṣé o ti jẹun?” or “See you at six”"></textarea>
+        <div class="try-row">
+          <label for="try-to">Send it in</label>
+          <select id="try-to"></select>
+          <button class="pill pill-dark" type="submit" id="try-go">Translate</button>
+        </div>
+        <div class="try-out" id="try-out" hidden aria-live="polite">
+          <span class="bank-lang" id="try-out-lang"></span>
+          <p class="try-result" id="try-result"></p>
+          <div class="try-foot">
+            <span id="try-detected"></span>
+            <button type="button" class="try-copy" id="try-copy">Copy</button>
+          </div>
+        </div>
+        <p class="try-status" id="try-status" role="status"></p>
+      </form>
+      <p class="note">Want voice, commands in your language and one-tap sending? <a href="/app">Open Afara</a></p>
     </section>
 
     <section class="marquee" aria-label="Good morning, in some of Afara’s languages">
@@ -240,7 +268,7 @@
         </details>
         <details class="card">
           <summary>Does it work on iPhone?</summary>
-          <p>Yes, in Safari. Open Afara and allow the microphone. The keyboard that works inside other apps is Android only for now.</p>
+          <p>Yes. Open Afara in Safari, tap Share, then “Add to Home Screen”, and Afara opens like an app with its own icon. Allow the microphone the first time you talk. The keyboard that works inside other apps is Android only for now.</p>
         </details>
         <details class="card">
           <summary>Which apps does the keyboard work in?</summary>

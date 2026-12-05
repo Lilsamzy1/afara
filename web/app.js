@@ -4,6 +4,8 @@ import { injectSpeedInsights } from '@vercel/speed-insights';
 
 const $ = (id) => document.getElementById(id);
 const API = '';
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IOS_HOME_SCREEN = IS_IOS && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
 const NO_SPACE = new Set(['ja', 'zh', 'th']);
 const SESSION_IDLE_MS = 15000; // hands-free: go back to waiting after this much quiet
 
@@ -442,7 +444,8 @@ function sleep() {
 
 async function startListening() {
   if (state.listener) return;
-  const SR = self.SpeechRecognition || self.webkitSpeechRecognition;
+  // On an iPhone home-screen app, Safari's own speech recognizer is unreliable: use Afara's server.
+  const SR = IOS_HOME_SCREEN ? null : self.SpeechRecognition || self.webkitSpeechRecognition;
   const route = dictationRoute(state.source, Boolean(SR));
   try {
     state.listener = route === 'browser' ? startBrowserRecognizer(SR) : await startServerRecognizer();
@@ -696,3 +699,22 @@ async function init() {
 }
 
 init();
+
+// ---------- iPhone: offer "Add to Home Screen" once ----------
+function offerHomeScreen() {
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('afara-a2hs') === 'no'; } catch {}
+  if (!IS_IOS || IOS_HOME_SCREEN || dismissed) return;
+  const bar = document.createElement('div');
+  bar.className = 'a2hs';
+  bar.setAttribute('role', 'note');
+  bar.innerHTML = '<p>Use Afara like an app: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p><button type="button" aria-label="Close">Close</button>';
+  bar.querySelector('button').addEventListener('click', () => {
+    bar.remove();
+    try { localStorage.setItem('afara-a2hs', 'no'); } catch {}
+  });
+  document.body.append(bar);
+}
+offerHomeScreen();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

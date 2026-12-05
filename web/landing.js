@@ -151,3 +151,82 @@ for (const btn of document.querySelectorAll('.copy')) {
     setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
   });
 }
+
+// ---------- try it: a real translation from the live server ----------
+const LAUNCH = ['ja', 'fr', 'es', 'yo', 'en'];
+const tryForm = $('try-form');
+if (tryForm) {
+  const select = $('try-to');
+  let names = { en: 'English', fr: 'French', ja: 'Japanese', es: 'Spanish', yo: 'Yoruba' };
+  const fill = (langs) => {
+    const first = LAUNCH.map((c) => langs.find((l) => l.code === c)).filter(Boolean);
+    const rest = langs.filter((l) => !LAUNCH.includes(l.code)).sort((a, b) => a.name.localeCompare(b.name));
+    select.innerHTML = '';
+    for (const l of [...first, ...rest]) {
+      const o = document.createElement('option');
+      o.value = l.code;
+      o.textContent = l.native && l.native !== l.name ? `${l.name} (${l.native})` : l.name;
+      select.append(o);
+    }
+  };
+  fill(Object.entries(names).map(([code, name]) => ({ code, name })));
+  fetch('/v1/languages')
+    .then((r) => r.json())
+    .then((d) => {
+      names = Object.fromEntries(d.languages.map((l) => [l.code, l.name]));
+      fill(d.languages);
+    })
+    .catch(() => {});
+
+  // Wake the models when someone starts typing, so the first translation is quicker.
+  let warmed = false;
+  $('try-text').addEventListener('focus', () => {
+    if (!warmed) fetch('/v1/warm').catch(() => {});
+    warmed = true;
+  });
+
+  const status = (msg, error = false) => {
+    $('try-status').textContent = msg;
+    $('try-status').classList.toggle('is-error', error);
+  };
+  tryForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('try-text').value.trim();
+    const to = select.value;
+    if (!text) return status('Type something first.');
+    $('try-go').disabled = true;
+    status('Translating...');
+    const slow = setTimeout(() => status('Waking Afara up. The first translation after a quiet spell can take up to a minute.'), 4000);
+    try {
+      const res = await fetch('/v1/translate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, source: 'auto', targets: [to] }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error?.message ?? 'Afara could not translate that. Try again in a moment.');
+      const out = data.out?.[to];
+      if (typeof out !== 'string') throw new Error(`There is no model for ${names[to] ?? to} yet.`);
+      $('try-out-lang').textContent = `They read, in ${names[to] ?? to}`;
+      $('try-result').textContent = out;
+      $('try-result').lang = to;
+      $('try-detected').textContent = data.source === to ? 'That is already in this language.' : `You wrote in ${names[data.source] ?? data.source}`;
+      $('try-out').hidden = false;
+      status('');
+    } catch (err) {
+      status(err.message, true);
+    } finally {
+      clearTimeout(slow);
+      $('try-go').disabled = false;
+    }
+  });
+  $('try-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('try-result').textContent);
+      $('try-copy').textContent = 'Copied';
+      setTimeout(() => { $('try-copy').textContent = 'Copy'; }, 1600);
+    } catch {}
+  });
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

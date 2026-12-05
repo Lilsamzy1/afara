@@ -326,3 +326,26 @@ button:disabled { cursor: default; opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) {
   .mic[aria-pressed="true"] { animation: none; }
 }
+
+/* iPhone: "Add to Home Screen" hint, and room for the notch in the home-screen app */
+.a2hs {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  background: #fff;
+  color: #12153a;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(16, 20, 63, 0.25);
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+}
+.a2hs p { margin: 0; flex: 1; font-size: 0.95rem; line-height: 1.35; }
+.a2hs button { border: 0; background: #e8eaf4; color: #12153a; border-radius: 999px; padding: 8px 14px; font: inherit; }
+@media (display-mode: standalone) {
+  .masthead { padding-top: calc(env(safe-area-inset-top) + 20px); }
+}
