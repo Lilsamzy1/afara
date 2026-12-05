@@ -79,7 +79,7 @@ class ModelBackends:
         mt_name = os.environ.get("AFARA_MT_MODEL", "google/madlad400-3b-mt")
         self.tokenizer = T5Tokenizer.from_pretrained(mt_name)
         self.mt = T5ForConditionalGeneration.from_pretrained(
-            mt_name, torch_dtype=torch.float16 if cuda else torch.float32
+            mt_name, torch_dtype=torch.float16 if cuda else torch.float32, low_cpu_mem_usage=True
         ).to(self.device)
         self.mt.eval()
         self.torch = torch

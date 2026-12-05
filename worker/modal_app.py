@@ -21,6 +21,10 @@ import subprocess
 import modal
 
 GPU = os.environ.get("AFARA_GPU", "L4")
+# Which translation model, and the Modal app name, are chosen at deploy time.
+# The 7B model is about 30 GB to download once and needs more memory while loading.
+APP_NAME = os.environ.get("AFARA_APP_NAME", "afara-worker")
+MT_MODEL = os.environ.get("AFARA_MT_MODEL", "google/madlad400-3b-mt")
 SCALEDOWN_SECONDS = 300  # keep the GPU warm for 5 minutes after the last request
 PORT = 9000
 
@@ -35,12 +39,13 @@ image = (
         "lingua-language-detector>=2.0",
         "numpy>=1.26",
     )
-    .env({"HF_HOME": "/models", "PORT": str(PORT)})
+    .pip_install("accelerate>=0.30")
+    .env({"HF_HOME": "/models", "PORT": str(PORT), "AFARA_MT_MODEL": MT_MODEL})
     .add_local_python_source("afara_worker")
 )
 
 models = modal.Volume.from_name("afara-models", create_if_missing=True)
-app = modal.App("afara-worker")
+app = modal.App(APP_NAME)
 
 
 @app.function(
@@ -50,10 +55,11 @@ app = modal.App("afara-worker")
     secrets=[modal.Secret.from_name("afara-worker")],
     scaledown_window=SCALEDOWN_SECONDS,
     timeout=600,
-    startup_timeout=900,  # first start downloads about 16 GB of models into the volume
+    memory=32768,  # MB of RAM while loading the model onto the GPU
+    startup_timeout=1800,  # the first start downloads the models into the volume
     max_containers=2,  # a hard cap on GPU spend
 )
 @modal.concurrent(max_inputs=8)
-@modal.web_server(PORT, startup_timeout=900)
+@modal.web_server(PORT, startup_timeout=1800)
 def serve():
     subprocess.Popen(["python", "-m", "afara_worker"])

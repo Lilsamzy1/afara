@@ -5,3 +5,4 @@ protobuf>=4.25
 faster-whisper>=1.0
 lingua-language-detector>=2.0
 numpy>=1.26
+accelerate>=0.30

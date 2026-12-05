@@ -1,0 +1,32 @@
+name: Compare translation models
+# Deploys the 7B model as a second Modal app (afara-worker-7b) and sends the same
+# sentences to it and to the live 3B worker. The live site is not changed.
+on:
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      AFARA_WORKER_TOKEN: ${{ secrets.AFARA_WORKER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install modal
+      - name: Deploy the 7B worker
+        working-directory: worker
+        env:
+          AFARA_APP_NAME: afara-worker-7b
+          AFARA_MT_MODEL: google/madlad400-7b-mt
+        run: modal deploy modal_app.py | tee deploy.log
+      - name: Compare
+        working-directory: worker
+        run: |
+          URL_7B=$(grep -oE 'https://[^ ]*afara-worker-7b-serve[^ ]*modal\.run' deploy.log | head -1)
+          URL_3B=$(echo "$URL_7B" | sed 's/afara-worker-7b-serve/afara-worker-serve/')
+          echo "3B: $URL_3B"; echo "7B: $URL_7B"
+          python compare_models.py "$URL_3B" "$URL_7B"
