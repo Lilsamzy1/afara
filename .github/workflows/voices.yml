@@ -1,0 +1,25 @@
+# Makes spoken clips (scripts/voices/lines.json) with open text-to-speech models, for videos and demos.
+name: Make voice clips
+on:
+  workflow_dispatch:
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet "transformers<5" scipy numpy
+          pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git
+          python -m unidic download
+      - name: Speak
+        run: python scripts/voices/make_voices.py scripts/voices/lines.json voices
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voices
+          path: voices/*.wav
