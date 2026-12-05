@@ -22,5 +22,5 @@ jobs:
         run: |
           if [ "$APP" = "afara-worker" ]; then echo "Refusing to stop the live worker from here."; exit 1; fi
           modal app list
-          yes | modal app stop "$APP"
+          modal app stop "$APP" --yes
           modal app list
