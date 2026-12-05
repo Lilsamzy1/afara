@@ -75,7 +75,7 @@ button:disabled { cursor: default; opacity: 0.45; }
   color: var(--brass);
   text-decoration: none;
 }
-.wordmark svg { width: 76px; height: 41px; }
+.wordmark svg { width: 62px; height: 52px; }
 .wordmark span {
   color: #fff;
   font-size: clamp(2.6rem, 6vw, 4.2rem);

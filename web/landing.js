@@ -1,18 +1,19 @@
 // Home page: the language chips in the headline, the bridge demo, the word reveal and the copy buttons.
 
+// Six pairs, twelve languages: no language appears twice.
 const EXAMPLES = [
   { from: 'Yoruba', fromNative: 'Yorùbá', fromCode: 'yo', to: 'French', toNative: 'Français', toCode: 'fr',
     said: 'Ẹ káàárọ̀, ṣé dáadáa ni?', heard: 'Bonjour, vous allez bien ?' },
-  { from: 'French', fromNative: 'Français', fromCode: 'fr', to: 'Japanese', toNative: '日本語', toCode: 'ja',
-    said: 'On se voit demain à six heures ?', heard: '明日の6時に会いましょうか？' },
-  { from: 'Spanish', fromNative: 'Español', fromCode: 'es', to: 'Yoruba', toNative: 'Yorùbá', toCode: 'yo',
-    said: '¿Ya comiste?', heard: 'Ṣé o ti jẹun?' },
-  { from: 'Japanese', fromNative: '日本語', fromCode: 'ja', to: 'Spanish', toNative: 'Español', toCode: 'es',
-    said: 'ありがとう、また明日。', heard: 'Gracias, hasta mañana.' },
-  { from: 'Yoruba', fromNative: 'Yorùbá', fromCode: 'yo', to: 'English', toNative: 'English', toCode: 'en',
-    said: 'Mo ń bọ̀ ní agogo mẹ́fà.', heard: 'I’m coming at six o’clock.' },
-  { from: 'English', fromNative: 'English', fromCode: 'en', to: 'Yoruba', toNative: 'Yorùbá', toCode: 'yo',
-    said: 'Good morning, Mama. Did you sleep well?', heard: 'Ẹ káàárọ̀ Màmá. Ṣé ẹ sùn dáadáa?' },
+  { from: 'Spanish', fromNative: 'Español', fromCode: 'es', to: 'Japanese', toNative: '日本語', toCode: 'ja',
+    said: '¿Nos vemos mañana a las seis?', heard: '明日の6時に会いましょうか？' },
+  { from: 'English', fromNative: 'English', fromCode: 'en', to: 'Swahili', toNative: 'Kiswahili', toCode: 'sw',
+    said: 'Thank you for coming.', heard: 'Asante kwa kuja.' },
+  { from: 'Portuguese', fromNative: 'Português', fromCode: 'pt', to: 'German', toNative: 'Deutsch', toCode: 'de',
+    said: 'Você já comeu?', heard: 'Hast du schon gegessen?' },
+  { from: 'Hausa', fromNative: 'Hausa', fromCode: 'ha', to: 'Korean', toNative: '한국어', toCode: 'ko',
+    said: 'Sannu da zuwa.', heard: '환영합니다.' },
+  { from: 'Italian', fromNative: 'Italiano', fromCode: 'it', to: 'Turkish', toNative: 'Türkçe', toCode: 'tr',
+    said: 'Ci vediamo domani.', heard: 'Yarın görüşürüz.' },
 ];
 
 const $ = (id) => document.getElementById(id);

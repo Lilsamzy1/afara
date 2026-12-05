@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Afara: a suspension bridge. Generated from web/icon.svg. -->
+<!-- Afara: one bridge crest that is an A, with a tower made of F and R. Generated with web/icon.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
     <path android:fillColor="#1C2363" android:pathData="M14,0h36a14,14 0,0 1,14 14v36a14,14 0,0 1,-14 14h-36a14,14 0,0 1,-14 -14v-36a14,14 0,0 1,14 -14z" />
-    <group>
-        <clip-path android:pathData="M6,13h52v38h-52z" />
-        <group android:translateX="-3.454" android:translateY="14.273" android:scaleX="0.5909" android:scaleY="0.5909">
-            <path android:strokeColor="#E2AA3C" android:strokeAlpha="0.85" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M46 27.4V46 M54 36.1V46 M60 38V46 M66 36.1V46 M74 27.4V46 M16 35.4V46 M26 23.5V46 M104 35.4V46 M94 23.5V46"/>
-            <path android:strokeColor="#E2AA3C" android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3 46Q22 34 36 7Q60 69 84 7Q98 34 117 46"/>
-            <path android:fillColor="#FFFFFF" android:pathData="M31.4 53L33 4L35.4 4L34.4 53Z M40.6 53L39 4L36.6 4L37.6 53Z M79.4 53L81 4L83.4 4L82.4 53Z M88.6 53L87 4L84.6 4L85.6 53Z M33,4h6v3.2h-6z M32.5,19h7v2.4h-7z M32.1,31h7.8v2.4h-7.8z M81,4h6v3.2h-6z M80.5,19h7v2.4h-7z M80.1,31h7.8v2.4h-7.8z"/>
-            <path android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" android:pathData="M2 46H118"/>
-        </group>
+    <group android:translateX="8.000" android:translateY="11.000" android:scaleX="0.4000" android:scaleY="0.4000">
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4.0 94L60.0 5L116.0 94" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M60.0 5V94M60.0 40H82.0M60.0 58H81.0M65.0 40A9.0 9.0 0 0 1 65.0 58M68.0 58L83.0 84" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5 84H115" />
     </group>
 </vector>
