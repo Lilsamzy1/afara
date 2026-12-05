@@ -33,7 +33,7 @@ jobs:
                   ids += [v for v in values if v.startswith("ta-")]
           print("stopping:", ids or "nothing")
           for cid in ids:
-              subprocess.run(["modal", "container", "stop", cid], check=False)
+              subprocess.run(["modal", "container", "stop", cid], input="y\n", text=True, check=False)
           PY
       - name: Containers now
         run: modal container list || true
