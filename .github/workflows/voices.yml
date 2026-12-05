@@ -11,14 +11,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
-      - name: Install
+      - name: MMS voices
         run: |
+          python -m venv mms && . mms/bin/activate
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet "transformers<5" scipy numpy
-          pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git
+          pip install --quiet "transformers==4.46.3" scipy numpy
+          python scripts/voices/make_voices.py scripts/voices/lines.json voices mms
+      - name: Japanese voice (MeloTTS)
+        run: |
+          python -m venv melo && . melo/bin/activate
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git scipy numpy
           python -m unidic download
-      - name: Speak
-        run: python scripts/voices/make_voices.py scripts/voices/lines.json voices
+          python scripts/voices/make_voices.py scripts/voices/lines.json voices jpn
       - uses: actions/upload-artifact@v4
         with:
           name: voices

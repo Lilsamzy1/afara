@@ -1,7 +1,7 @@
 """Makes short spoken clips for videos and demos with open text-to-speech models.
 
 MMS-TTS (Meta, CC-BY-NC 4.0) for most languages; MeloTTS (MIT) for Japanese, which MMS lacks.
-Usage: python make_voices.py lines.json out/
+Usage: python make_voices.py lines.json out/ [mms|jpn]
 """
 import json
 import sys
@@ -13,6 +13,7 @@ import scipy.io.wavfile as wavfile
 lines = json.load(open(sys.argv[1]))
 out = Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
+ONLY = sys.argv[3] if len(sys.argv) > 3 else None
 SR = 48000
 
 
@@ -28,7 +29,7 @@ def save(name, audio, sr):
 
 mms = {}
 for line in lines:
-    if line["lang"] == "jpn":
+    if line["lang"] == "jpn" or ONLY == "jpn":
         continue
     import torch
     from transformers import AutoTokenizer, VitsModel
@@ -42,7 +43,7 @@ for line in lines:
         wav = model(**tok(line["text"], return_tensors="pt")).waveform[0].numpy()
     save(line["id"], wav, model.config.sampling_rate)
 
-ja = [l for l in lines if l["lang"] == "jpn"]
+ja = [l for l in lines if l["lang"] == "jpn"] if ONLY != "mms" else []
 if ja:
     from melo.api import TTS
 
