@@ -1,0 +1,39 @@
+name: Restart model worker
+# Stops the running Modal containers of one app, so the next request starts a fresh
+# container with the latest deployed code. Expect one cold start (a minute or two).
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Modal app name"
+        default: "afara-worker"
+jobs:
+  restart:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      APP: ${{ github.event.inputs.app }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install modal
+      - name: Stop the app's containers
+        run: |
+          modal container list --json > containers.json
+          python - <<'PY'
+          import json, os, subprocess
+          app = os.environ["APP"]
+          rows = json.load(open("containers.json"))
+          ids = []
+          for row in rows:
+              values = [str(v) for v in row.values()] if isinstance(row, dict) else [str(v) for v in row]
+              if app in values:
+                  ids += [v for v in values if v.startswith("ta-")]
+          print("stopping:", ids or "nothing")
+          for cid in ids:
+              subprocess.run(["modal", "container", "stop", cid], check=False)
+          PY
+      - name: Containers now
+        run: modal container list || true
