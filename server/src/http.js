@@ -11,7 +11,7 @@ export class HttpError extends Error {
 export const CORS_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-headers': 'authorization, content-type, accept, mcp-protocol-version, mcp-session-id',
   'access-control-expose-headers': 'x-ratelimit-limit, x-ratelimit-remaining, retry-after',
   'access-control-max-age': '600',
 };
@@ -38,7 +38,7 @@ export function sendError(res, err) {
   }
 }
 
-export function readJson(req, limitBytes = 64 * 1024) {
+export function readJson(req, limitBytes = 64 * 1024, { allowArray = false } = {}) {
   return new Promise((resolve, reject) => {
     const type = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
     if (type !== 'application/json') {
@@ -64,7 +64,7 @@ export function readJson(req, limitBytes = 64 * 1024) {
       if (failed) return;
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null');
-        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+        if (body === null || typeof body !== 'object' || (Array.isArray(body) && !allowArray)) {
           reject(new HttpError(400, 'bad_json', 'The body must be a JSON object.'));
           return;
         }

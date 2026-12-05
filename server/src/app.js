@@ -8,6 +8,7 @@ import { EngineError } from './engine.js';
 import { LANGUAGES, isSupported, matchCommand } from './languages.js';
 import { StreamSession, validateTargets } from './stream.js';
 import { upgrade } from './ws.js';
+import { handleMcp } from './mcp.js';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -18,6 +19,9 @@ const MIME = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
+  '.zip': 'application/zip',
 };
 
 export function createApp(config, engine) {
@@ -198,6 +202,7 @@ export function createApp(config, engine) {
       return false;
     }
     if (rel.endsWith('/')) rel += 'index.html';
+    else if (!extname(rel)) rel += '.html'; // clean URLs, as on Vercel: /app serves app.html
     const file = normalize(join(webRoot, rel));
     if (file !== webRoot && !file.startsWith(webRoot + sep)) return false;
     try {
@@ -226,6 +231,23 @@ export function createApp(config, engine) {
       if (req.method === 'OPTIONS') {
         res.writeHead(204, CORS_HEADERS);
         res.end();
+        return;
+      }
+      if (pathname === '/mcp') {
+        // MCP connector for AI agents (Streamable HTTP, stateless, JSON replies).
+        if (req.method !== 'POST') {
+          throw new HttpError(405, 'method_not_allowed', 'This MCP server takes POST requests only.', { allow: 'POST, OPTIONS' });
+        }
+        const who = identify(req);
+        const headers = limit(who);
+        const payload = await readJson(req, 256 * 1024, { allowArray: true });
+        const r = await handleMcp(payload, { engine, config });
+        if (r.body === null) {
+          res.writeHead(202, { ...CORS_HEADERS, ...headers });
+          res.end();
+        } else {
+          sendJson(res, r.status, r.body, headers);
+        }
         return;
       }
       const route = routes[`${req.method} ${pathname}`];

@@ -37,6 +37,12 @@ Language names work in several languages ("Japanese", "japonais", "日本語"). 
 
 **Hands-free:** turn on "Listen for 'Hey Afara'" and Afara ignores everything until it hears its name. It listens only while the page is open or the keyboard is on screen, never in the background.
 
+## For AI agents
+
+- MCP connector: `https://afara-lilac.vercel.app/mcp` (tools: translate, detect_language, list_languages)
+- Agent skill: [skills/afara/SKILL.md](skills/afara/SKILL.md), or download `https://afara-lilac.vercel.app/afara-skill.zip`
+- `/llms.txt` for language models
+
 ## How it stays free
 
 1. **On the device first.** Afara Web uses Chrome's built-in translator on desktop where it has the language pack. The Android keyboard uses Google ML Kit, which is free and works offline once a language pack is downloaded. Dictation uses the phone's or browser's own recognizer where it supports the language.

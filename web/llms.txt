@@ -1,0 +1,21 @@
+# Afara
+
+> Afara is a free, open-source translator: speak or type in your language and send it in another. 44 languages, including Yoruba. Open models, no text stored.
+
+AI agents can use Afara in three ways:
+
+- MCP connector (Streamable HTTP, no sign-in): https://afara-lilac.vercel.app/mcp , with tools translate, detect_language and list_languages
+- Agent skill (SKILL.md): https://afara-lilac.vercel.app/afara-skill.zip
+- HTTP API: POST https://afara-lilac.vercel.app/v1/translate with {"text":"...","source":"auto","targets":["ja"]}
+
+## Docs
+
+- [API reference](https://github.com/Lilsamzy1/afara/blob/main/docs/API.md): every endpoint, request and reply
+- [Agent skill](https://github.com/Lilsamzy1/afara/blob/main/skills/afara/SKILL.md): how an AI agent should use Afara
+- [Source code](https://github.com/Lilsamzy1/afara): Apache 2.0
+
+## Notes
+
+- Languages are ISO 639-1 codes (en, fr, ja, es, yo, ...); GET /v1/languages lists them all.
+- Up to 5,000 characters per request. Light use needs no key; send a free key from POST /v1/keys for more.
+- Results are machine translation. For important text, translate it back with POST /v1/backtranslate to check.

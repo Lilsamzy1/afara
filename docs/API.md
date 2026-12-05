@@ -87,3 +87,19 @@ The server cuts phrases at pauses (about 0.7 s) or after 12 s of talking.
 | `{"type":"error","code":"voice_limit","message":"..."}` | Problem. `voice_limit` ends server dictation for the day |
 
 Close codes: `1008` voice limit reached, `1011` speech not configured.
+
+## MCP connector for AI agents
+
+`POST /mcp` is a Model Context Protocol server (Streamable HTTP, stateless, JSON replies). Add `https://afara-lilac.vercel.app/mcp` as a remote connector in any MCP client. No sign-in; the same fair-use limits as the HTTP API apply.
+
+Tools:
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `translate` | `text`, `to`, optional `from` (codes or names, e.g. `"ja"` or `"Japanese"`) | the translation, plus `{from, to, translation}` as structured content |
+| `detect_language` | `text` | `{language, name, confidence}` |
+| `list_languages` | none | every code and name |
+
+Bad input comes back as a tool result with `isError: true` and a message the model can act on. `GET /mcp` returns 405, since there is no server-to-client stream.
+
+An agent skill that explains when and how to call Afara lives in `skills/afara/SKILL.md`, and is served zipped at `/afara-skill.zip`. `/llms.txt` summarises all of this for language models.
