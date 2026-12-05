@@ -13,15 +13,17 @@ The hosted setup costs $0 a month to start:
 Create the public repo `afara` and push this folder. CI runs the server tests and builds the Android APK on every push.
 
 ## 2. Model worker on Modal
-```bash
-pip install modal
-modal setup
-modal secret create afara-worker AFARA_WORKER_TOKEN=$(openssl rand -hex 32)   # save this value
-cd worker && modal deploy modal_app.py
-```
-Copy the printed URL (`https://<you>--afara-worker-serve.modal.run`). The first request downloads about 16 GB of models into a Modal volume, which takes several minutes once. After that, a cold start loads them in about a minute; the GPU then stays warm for 5 minutes after the last request.
 
-Check it: `curl https://<you>--afara-worker-serve.modal.run/health` → `{"ok": true}`.
+GitHub deploys it for you (`.github/workflows/modal.yml`).
+
+1. In Modal: **Settings → API Tokens → New token**. Copy the token ID (`ak-...`) and token secret (`as-...`).
+2. Make a worker token: a long random string (`openssl rand -hex 32`). Save it in a password manager.
+3. In GitHub: repo **Settings → Secrets and variables → Actions → New repository secret**. Add `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` and `AFARA_WORKER_TOKEN`.
+4. **Actions → Deploy model worker to Modal → Run workflow.**
+
+The run ends by printing the URL, like `https://<you>--afara-worker-serve.modal.run`. The first request after deploying downloads about 16 GB of models into a Modal volume, which takes several minutes once. After that, a cold start loads them in about a minute, and the GPU stays warm for 5 minutes after the last request.
+
+Check it: open `https://<you>--afara-worker-serve.modal.run/health`. You should see `{"ok": true}`.
 
 ## 3. Vercel
 Import the GitHub repo as a Vercel project (no build command; `vercel.json` does the rest). Set these environment variables:

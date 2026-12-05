@@ -1,0 +1,37 @@
+name: Deploy model worker to Modal
+# Deploys worker/ to Modal on every change to it, or by hand from the Actions tab.
+# Needs three repository secrets: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, AFARA_WORKER_TOKEN.
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/modal.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      AFARA_WORKER_TOKEN: ${{ secrets.AFARA_WORKER_TOKEN }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          missing=""
+          [ -z "$MODAL_TOKEN_ID" ] && missing="$missing MODAL_TOKEN_ID"
+          [ -z "$MODAL_TOKEN_SECRET" ] && missing="$missing MODAL_TOKEN_SECRET"
+          [ -z "$AFARA_WORKER_TOKEN" ] && missing="$missing AFARA_WORKER_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Add these repository secrets (Settings > Secrets and variables > Actions):$missing"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the Modal client
+        run: pip install modal
+      - name: Store the worker token in Modal
+        run: modal secret create afara-worker "AFARA_WORKER_TOKEN=$AFARA_WORKER_TOKEN" --force
+      - name: Deploy
+        working-directory: worker
+        run: modal deploy modal_app.py
