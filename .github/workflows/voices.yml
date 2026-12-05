@@ -14,13 +14,13 @@ jobs:
       - name: MMS voices
         run: |
           python -m venv mms && . mms/bin/activate
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet torch --extra-index-url https://download.pytorch.org/whl/cpu
           pip install --quiet "transformers==4.46.3" scipy numpy
           python scripts/voices/make_voices.py scripts/voices/lines.json voices mms
       - name: Japanese voice (MeloTTS)
         run: |
           python -m venv melo && . melo/bin/activate
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet torch --extra-index-url https://download.pytorch.org/whl/cpu
           pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git scipy numpy
           python -m unidic download
           python scripts/voices/make_voices.py scripts/voices/lines.json voices jpn
