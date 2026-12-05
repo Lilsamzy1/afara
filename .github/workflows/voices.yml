@@ -20,11 +20,12 @@ jobs:
       - name: Japanese voice (MeloTTS)
         run: |
           python -m venv melo && . melo/bin/activate
-          pip install --quiet torch --extra-index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git scipy numpy
+          pip install --quiet torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git scipy numpy --extra-index-url https://download.pytorch.org/whl/cpu
           python -m unidic download
           python scripts/voices/make_voices.py scripts/voices/lines.json voices jpn
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: voices
           path: voices/*.wav
