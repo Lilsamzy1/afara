@@ -156,7 +156,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 .said { margin: 0; font-family: var(--text); font-size: clamp(1.1rem, 2vw, 1.4rem); line-height: 1.35; }
 .heard { margin: 0; font-family: var(--text); font-size: clamp(1.9rem, 4.2vw, 3.3rem); line-height: 1.12; letter-spacing: -0.015em; color: var(--indigo); }
 .bridge { width: 100%; height: auto; overflow: visible; margin-bottom: 0.1em; }
-.bridge .cable { fill: none; stroke: var(--brass); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.bridge .cable { fill: none; stroke: var(--brass); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
 
 .bridge .tower { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
 .bridge .deck { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }

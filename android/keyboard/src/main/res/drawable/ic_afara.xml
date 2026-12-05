@@ -9,9 +9,9 @@
     <group>
         <clip-path android:pathData="M4,9h56v46h-56z" />
         <group android:translateX="4.000" android:translateY="9.320" android:scaleX="0.2800" android:scaleY="0.2800">
-            <path android:strokeColor="#E2AA3C" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M84 34.7V112M116 34.7V112M68 61.5V112M132 61.5V112M52 80.8V112M148 80.8V112M36 94.1V112M164 94.1V112M20 102.8V112M180 102.8V112" />
-            <path android:strokeColor="#E2AA3C" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M93 14Q58 96 4 106" />
-            <path android:strokeColor="#E2AA3C" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M107 14Q142 96 196 106" />
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M84 34.7V112M116 34.7V112M75 50.9V112M125 50.9V112M66 64.4V112M134 64.4V112M57 75.5V112M143 75.5V112M48 84.7V112M152 84.7V112M39 92.0V112M161 92.0V112M30 97.9V112M170 97.9V112M21 102.3V112M179 102.3V112M12 105.6V112M188 105.6V112" />
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M93 14Q58 96 4 106" />
+            <path android:strokeColor="#E2AA3C" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M107 14Q142 96 196 106" />
             <path android:fillColor="#FFFFFF" android:pathData="M85.0 150.0L90.0 12.0L97.0 12.0L94.0 150.0Z" />
             <path android:fillColor="#FFFFFF" android:pathData="M115.0 150.0L110.0 12.0L103.0 12.0L106.0 150.0Z" />
             <path android:strokeColor="#FFFFFF" android:strokeWidth="10" android:strokeLineCap="butt" android:pathData="M0 117.0H200" />
