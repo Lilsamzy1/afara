@@ -60,36 +60,11 @@
         <span class="sr-only">Speak in your language, send it in theirs.</span>
       </h1>
       <p class="hero-sub">Afara is a free translator for the messages you send. Tell it which language the message is going to, then talk or type the way you normally would.</p>
-      <div class="card try-card" id="try">
-        <label class="sr-only" for="try-text">Type a message in any language</label>
-        <textarea id="try-text" rows="2" maxlength="500" placeholder="Type or speak in any language"></textarea>
-        <div class="try-row">
-          <button type="button" class="try-mic" id="try-mic" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
-            <span id="try-mic-label">Speak</span>
-          </button>
-          <span class="try-to"><label for="try-to">Send it in</label>
-          <select id="try-to"></select></span>
-          <span class="try-status" id="try-status" role="status"></span>
-        </div>
-        <div class="try-out" id="try-out" aria-live="polite">
-          <p class="try-result" id="try-result" data-empty="The translation shows up here."></p>
-          <div class="try-foot">
-            <span id="try-detected"></span>
-            <button type="button" class="try-copy" id="try-copy" hidden>Copy</button>
-          </div>
-        </div>
-      </div>
       <div class="actions">
         <a class="pill pill-dark" href="/app">Open Afara in your browser</a>
         <a class="pill pill-light" href="#agents">Connect an AI assistant</a>
       </div>
-      <p class="works-with">Works with
-        <img src="/assistants/claude.png" alt="Claude" title="Claude" width="40" height="40">
-        <img src="/assistants/chatgpt.png" alt="ChatGPT" title="ChatGPT" width="40" height="40">
-        <img src="/assistants/gemini.png" alt="Gemini" title="Gemini" width="40" height="40">
-        <img src="/assistants/cursor.png" alt="Cursor" title="Cursor" width="40" height="40">
-      </p>
+      <p class="works-with">Works with <span>Claude</span> <span>ChatGPT</span> <span>Gemini</span> <span>Cursor</span> <span>any MCP client</span></p>
 
       <figure class="demo" aria-label="Example: what you say, and what they receive">
         <p class="demo-command" id="demo-command">“Hey Afara, I’m speaking Yoruba. Send it in French.”</p>

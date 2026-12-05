@@ -48,6 +48,7 @@ image = (
             "HF_HOME": "/models",
             "PORT": str(PORT),
             "AFARA_MT_MODEL": MT_MODEL,
+            "AFARA_WHISPER_DEVICE": os.environ.get("AFARA_WHISPER_DEVICE", ""),
             # Let CTranslate2 find the CUDA libraries installed with torch.
             "LD_LIBRARY_PATH": "/usr/local/lib/python3.11/site-packages/nvidia/cublas/lib:"
             "/usr/local/lib/python3.11/site-packages/nvidia/cudnn/lib",

@@ -28,6 +28,7 @@ jobs:
         env:
           AFARA_APP_NAME: afara-worker-7b
           AFARA_MT_MODEL: google/madlad400-7b-mt
+          AFARA_WHISPER_DEVICE: cpu  # the 7B model needs the whole GPU; this test only translates
         run: modal deploy modal_app.py | tee deploy.log
       - name: Compare
         working-directory: worker

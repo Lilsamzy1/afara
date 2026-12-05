@@ -86,10 +86,14 @@ class ModelBackends:
         self.torch = torch
 
         whisper_name = os.environ.get("AFARA_WHISPER_MODEL", "large-v3")
-        self.whisper = WhisperModel(whisper_name, device=self.device, compute_type="float16" if cuda else "int8")
+        # AFARA_WHISPER_DEVICE=cpu keeps speech off the GPU, for when a large translation model needs all of it.
+        whisper_device = os.environ.get("AFARA_WHISPER_DEVICE") or self.device
+        self.whisper = WhisperModel(
+            whisper_name, device=whisper_device, compute_type="float16" if whisper_device == "cuda" else "int8"
+        )
         # Whisper runs on CTranslate2, which needs its own CUDA libraries. If they do not load on this
         # machine, every phrase would fail; check once now and fall back to the CPU instead.
-        if cuda and not self._whisper_works():
+        if whisper_device == "cuda" and not self._whisper_works():
             print("whisper: GPU run failed at startup; using the CPU for speech instead", file=sys.stderr)
             self.whisper = WhisperModel(whisper_name, device="cpu", compute_type="int8")
 
