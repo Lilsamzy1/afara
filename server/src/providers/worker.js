@@ -10,7 +10,14 @@ export function createWorkerProvider({ url, token, timeoutMs = 120000 }) {
 
   async function request(path, init) {
     const res = await fetch(`${base}${path}`, { ...init, headers: { ...auth, ...init.headers }, signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) throw new Error(`worker ${path} returned ${res.status}`);
+    if (!res.ok) {
+      let reason = '';
+      try {
+        const body = await res.json();
+        reason = body?.error?.code ? ` (${body.error.code})` : '';
+      } catch {}
+      throw new Error(`worker ${path.split('?')[0]} returned ${res.status}${reason}`);
+    }
     return res.json();
   }
 

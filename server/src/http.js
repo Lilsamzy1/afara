@@ -1,9 +1,10 @@
 export class HttpError extends Error {
-  constructor(status, code, message, headers = {}) {
+  constructor(status, code, message, headers = {}, detail) {
     super(message);
     this.status = status;
     this.code = code;
     this.headers = headers;
+    this.detail = detail; // short technical reason, safe to show (no user text)
   }
 }
 
@@ -29,7 +30,9 @@ export function sendJson(res, status, body, headers = {}) {
 
 export function sendError(res, err) {
   if (err instanceof HttpError) {
-    sendJson(res, err.status, { error: { code: err.code, message: err.message } }, err.headers);
+    const error = { code: err.code, message: err.message };
+    if (err.detail) error.detail = err.detail;
+    sendJson(res, err.status, { error }, err.headers);
   } else {
     sendJson(res, 500, { error: { code: 'internal', message: 'Something went wrong on the server.' } });
   }

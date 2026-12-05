@@ -167,7 +167,7 @@ export function createApp(config, engine) {
       } catch (e) {
         if (e instanceof EngineError) throw e;
         log(`transcribe failed: ${e.message}`);
-        throw new HttpError(502, 'speech_failed', 'That phrase could not be heard clearly. Try saying it again.');
+        throw new HttpError(502, 'speech_failed', 'That phrase could not be heard clearly. Try saying it again.', {}, String(e.message).slice(0, 200));
       }
       const lang = source !== 'auto' ? source : heard.language && isSupported(heard.language) ? heard.language : null;
       if (!heard.text) return { lang, text: '' };
