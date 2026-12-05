@@ -30,17 +30,29 @@ PORT = 9000
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
+    # Pinned: Whisper (CTranslate2 4.x) needs the CUDA 12 and cuDNN 9 libraries that this torch build
+    # ships. Letting torch float to a newer CUDA broke speech on the GPU in December 2026.
     .pip_install(
-        "torch>=2.2",
-        "transformers>=4.40",
-        "sentencepiece>=0.2",
-        "protobuf>=4.25",
-        "faster-whisper>=1.0",
-        "lingua-language-detector>=2.0",
-        "numpy>=1.26",
+        "torch==2.6.0",
+        "transformers==4.57.1",
+        "sentencepiece==0.2.0",
+        "protobuf==5.29.3",
+        "faster-whisper==1.1.1",
+        "ctranslate2==4.5.0",
+        "lingua-language-detector==2.0.2",
+        "numpy==2.1.3",
+        "accelerate==1.10.1",
     )
-    .pip_install("accelerate>=0.30")
-    .env({"HF_HOME": "/models", "PORT": str(PORT), "AFARA_MT_MODEL": MT_MODEL})
+    .env(
+        {
+            "HF_HOME": "/models",
+            "PORT": str(PORT),
+            "AFARA_MT_MODEL": MT_MODEL,
+            # Let CTranslate2 find the CUDA libraries installed with torch.
+            "LD_LIBRARY_PATH": "/usr/local/lib/python3.11/site-packages/nvidia/cublas/lib:"
+            "/usr/local/lib/python3.11/site-packages/nvidia/cudnn/lib",
+        }
+    )
     .add_local_python_source("afara_worker")
 )
 

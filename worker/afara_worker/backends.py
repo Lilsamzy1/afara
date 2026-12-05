@@ -87,6 +87,11 @@ class ModelBackends:
 
         whisper_name = os.environ.get("AFARA_WHISPER_MODEL", "large-v3")
         self.whisper = WhisperModel(whisper_name, device=self.device, compute_type="float16" if cuda else "int8")
+        # Whisper runs on CTranslate2, which needs its own CUDA libraries. If they do not load on this
+        # machine, every phrase would fail; check once now and fall back to the CPU instead.
+        if cuda and not self._whisper_works():
+            print("whisper: GPU run failed at startup; using the CPU for speech instead", file=sys.stderr)
+            self.whisper = WhisperModel(whisper_name, device="cpu", compute_type="int8")
 
         # Only Afara's languages: choosing among 75 makes short sentences far less likely to be misread.
         from lingua import IsoCode639_1
@@ -124,6 +129,17 @@ class ModelBackends:
         # Lingua splits Norwegian into Bokmal (nb) and Nynorsk (nn); Afara uses "no".
         return {"nb": "no", "nn": "no"}.get(code, code), float(top.value)
 
+    def _whisper_works(self) -> bool:
+        import numpy as np
+
+        try:
+            segments, _ = self.whisper.transcribe(np.zeros(16000, dtype=np.float32), language="en", beam_size=1)
+            list(segments)
+            return True
+        except Exception as e:  # noqa: BLE001
+            print(f"whisper: startup check failed: {type(e).__name__}: {e}", file=sys.stderr)
+            return False
+
     def transcribe(self, pcm: bytes, sample_rate: int, language: str | None) -> tuple[str, str | None]:
         audio = pcm16_to_float32(pcm, sample_rate)
         if audio.size < 1600:  # under 0.1 s
@@ -137,11 +153,11 @@ class ModelBackends:
         except Exception as first:  # noqa: BLE001
             if language is None:
                 # Nothing that sounds like speech (silence, noise): Whisper cannot pick a language.
-                print(f"transcribe: no speech detected ({type(first).__name__})", file=sys.stderr)
+                print(f"transcribe: no result ({type(first).__name__}: {str(first)[:300]})", file=sys.stderr)
                 return "", None
             # Whisper has no model for some languages (for example Igbo, Zulu, Xhosa): let it detect.
             try:
                 return run(None)
             except Exception as second:  # noqa: BLE001
-                print(f"transcribe: no speech detected ({type(second).__name__})", file=sys.stderr)
+                print(f"transcribe: no result ({type(second).__name__}: {str(second)[:300]})", file=sys.stderr)
                 return "", language
