@@ -1,0 +1,23 @@
+name: Model worker logs
+# Prints the last minutes of the Modal worker's logs (startup errors included).
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Modal app name"
+        default: "afara-worker"
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install modal
+      - name: Containers
+        run: modal container list || true
+      - name: Logs (streams for 90 s)
+        run: timeout 90 modal app logs "${{ github.event.inputs.app }}" || true
