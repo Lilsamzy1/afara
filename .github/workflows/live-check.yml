@@ -1,0 +1,37 @@
+# Checks the live site end to end, including server speech-to-text with a spoken sample.
+name: Live check
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Site to check"
+        default: "https://afara-lilac.vercel.app"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.inputs.base }}
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null
+      - name: Health
+        run: curl -sS -m 30 "$BASE/health"; echo
+      - name: Speak a sample and send it like the web app does
+        run: |
+          espeak-ng -v en-us -s 140 -w hello.wav "Good morning. I will see you tomorrow at six."
+          ffmpeg -loglevel error -y -i hello.wav -ac 1 -ar 16000 -f s16le hello.pcm
+          ls -l hello.pcm
+          for i in 1 2 3; do
+            echo "--- attempt $i"
+            curl -sS -m 130 -w '\nHTTP %{http_code} in %{time_total}s\n' \
+              -H 'content-type: application/octet-stream' \
+              --data-binary @hello.pcm \
+              "$BASE/v1/transcribe?source=auto&targets=fr&sampleRate=16000"
+          done
+      - name: Silence
+        run: |
+          head -c 32000 /dev/zero > silence.pcm
+          curl -sS -m 130 -w '\nHTTP %{http_code} in %{time_total}s\n' -H 'content-type: application/octet-stream' --data-binary @silence.pcm "$BASE/v1/transcribe?source=auto&targets=fr&sampleRate=16000"
+      - name: Translate
+        run: curl -sS -m 130 -w '\nHTTP %{http_code} in %{time_total}s\n' -H 'content-type: application/json' -d '{"text":"See you at six","source":"en","targets":["yo"]}' "$BASE/v1/translate"
+      - name: App page headers
+        run: curl -sSI -m 30 "$BASE/app" | grep -i -E "^HTTP|permissions-policy|content-security|location"
