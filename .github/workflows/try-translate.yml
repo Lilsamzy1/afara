@@ -1,0 +1,25 @@
+# Sends a few sentences to the live site and prints the translations (for checking quality).
+name: Try translations
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "Target language code"
+        default: "fr"
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    env:
+      BASE: https://afara-lilac.vercel.app
+      TO: ${{ github.event.inputs.to }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Translate
+        run: |
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            body=$(jq -n --arg t "$line" --arg to "$TO" '{text:$t, source:"auto", targets:[$to]}')
+            printf '%s\n  => ' "$line"
+            curl -sS -m 130 -H 'content-type: application/json' -d "$body" "$BASE/v1/translate"
+            echo
+          done < scripts/try-sentences.txt

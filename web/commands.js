@@ -8,7 +8,11 @@
 //   "Hey Afara, new line" / "delete that" / "stop" / "cancel"
 //
 // Setting a language never sends anything; only "send" (with no language after it) does.
+// Commands also work in French, Spanish, Yoruba and Japanese (see command-phrases.js); the web app
+// translates commands in other languages to English before parsing them.
 // Pure functions, no DOM: shared by the web app and tests, and mirrored in the Android keyboard.
+
+import { EXTRA_NAMES, PHRASES } from './command-phrases.js';
 
 // Language names people may say, in English, the language itself and a few others.
 // Matching ignores case and accents. Add more only after checking with native speakers.
@@ -59,6 +63,8 @@ const NAMES = {
   zu: ['zulu', 'isizulu', 'zoulou'],
 };
 
+for (const [code, names] of Object.entries(EXTRA_NAMES)) NAMES[code].push(...names);
+
 // Words and phrases, written as normalized tokens.
 const GREETINGS = new Set(['hey', 'hi', 'ok', 'okay', 'hello', 'oi', 'ey', 'he']);
 const WAKE_ONE = new Set(['afara', 'aphara', 'afarah', 'afra', 'afaraa', 'afaro']);
@@ -77,13 +83,68 @@ function normalizeWord(w) {
   return w.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').toLowerCase();
 }
 
+// Japanese is written without spaces, so runs of kana and kanji are split on the command words
+// and language names Afara knows (longest first); anything else stays together.
+const CJK = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
+const JA_WORDS = [
+  ...PHRASES.ja.map(([from]) => from),
+  ...Object.values(NAMES).flat().filter((n) => CJK.test(n)),
+].sort((a, b) => b.length - a.length);
+
+function splitJapanese(word, offset, out) {
+  let p = 0;
+  let pending = -1;
+  const flush = (to) => {
+    if (pending >= 0) out.push({ w: normalizeWord(word.slice(pending, to)), start: offset + pending, end: offset + to });
+    pending = -1;
+  };
+  while (p < word.length) {
+    const hit = JA_WORDS.find((j) => word.startsWith(j, p));
+    if (hit) {
+      flush(p);
+      out.push({ w: normalizeWord(hit), start: offset + p, end: offset + p + hit.length });
+      p += hit.length;
+    } else {
+      if (pending < 0) pending = p;
+      p++;
+    }
+  }
+  flush(word.length);
+}
+
 // Words with their position in the original text, so the message keeps its own punctuation.
 function tokenize(text) {
   const tokens = [];
   const re = /[\p{L}\p{M}\p{N}'’]+/gu;
   let m;
-  while ((m = re.exec(text))) tokens.push({ w: normalizeWord(m[0]), start: m.index, end: m.index + m[0].length });
+  while ((m = re.exec(text))) {
+    if (CJK.test(m[0])) splitJapanese(m[0], m.index, tokens);
+    else tokens.push({ w: normalizeWord(m[0]), start: m.index, end: m.index + m[0].length });
+  }
   return tokens;
+}
+
+// Command phrases in other languages, rewritten to English words (longest first).
+const REWRITES = Object.values(PHRASES)
+  .flat()
+  .map(([from, to]) => ({ from: from.split(' ').map(normalizeWord), to: to.split(' ') }))
+  .sort((a, b) => b.from.length - a.from.length);
+
+function toEnglish(tokens) {
+  const out = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const r = REWRITES.find((x) => x.from.every((w, k) => tokens[i + k]?.w === w));
+    if (!r) {
+      out.push(tokens[i++]);
+      continue;
+    }
+    const start = tokens[i].start;
+    const end = tokens[i + r.from.length - 1].end;
+    for (const w of r.to) out.push({ w, start, end });
+    i += r.from.length;
+  }
+  return out;
 }
 
 // alias -> code, with multi-word aliases split into tokens
@@ -186,6 +247,17 @@ function readCommands(tokens, i) {
       }
     }
 
+    // "日本語で送って" (Japanese in send), "フランス語にして": language, then preposition, then verb
+    if (pairFrom && PREPS.has(tokens[i + pairFrom.used]?.w)) {
+      const verb = tokens[i + pairFrom.used + 1]?.w;
+      if (TARGET_VERBS.has(verb) || SOURCE_VERBS.has(verb)) {
+        actions.push({ type: SOURCE_VERBS.has(verb) && verb !== 'type' && verb !== 'say' ? 'source' : 'target', lang: pairFrom.code });
+        i += pairFrom.used + 2;
+        progress = true;
+        continue;
+      }
+    }
+
     // "from English"
     if (w === 'from') {
       const l = matchLanguage(tokens, i + 1);
@@ -275,7 +347,7 @@ function readCommands(tokens, i) {
 export function parseUtterance(text) {
   const steps = [];
   if (typeof text !== 'string' || !text.trim()) return steps;
-  const tokens = tokenize(text);
+  const tokens = toEnglish(tokenize(text));
   let contentStart = 0; // index into text where the current message text begins
   let i = 0;
   const pushText = (from, to) => {
@@ -302,6 +374,6 @@ export function parseUtterance(text) {
 
 /** True when the words start with "Hey Afara" (used to wake hands-free mode). */
 export function startsWithWake(text) {
-  const tokens = tokenize(text || '');
+  const tokens = toEnglish(tokenize(text || ''));
   return tokens.length > 0 && isWakeAt(tokens, 0, true) > 0;
 }

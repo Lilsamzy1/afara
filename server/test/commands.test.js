@@ -105,3 +105,58 @@ test('helpers', () => {
   assert.equal(languageFromName('bahasa indonesia'), 'id');
   assert.equal(languageFromName('Klingon'), null);
 });
+
+test('commands in French, Spanish, Yoruba and Japanese', () => {
+  assert.deepEqual(steps('Afara, envoie-le en japonais. On se voit demain.'), [
+    { type: 'target', lang: 'ja' },
+    { type: 'text', text: 'On se voit demain.' },
+  ]);
+  assert.deepEqual(steps('Hey Afara, je parle français, envoie-le en anglais. Bonjour à tous'), [
+    { type: 'source', lang: 'fr' },
+    { type: 'target', lang: 'en' },
+    { type: 'text', text: 'Bonjour à tous' },
+  ]);
+  assert.deepEqual(steps('Afara, envíalo en francés. Nos vemos mañana'), [
+    { type: 'target', lang: 'fr' },
+    { type: 'text', text: 'Nos vemos mañana' },
+  ]);
+  assert.deepEqual(steps('Afara, hablo español, envíalo en japonés'), [
+    { type: 'source', lang: 'es' },
+    { type: 'target', lang: 'ja' },
+  ]);
+  assert.deepEqual(steps('Afara, fi ránṣẹ́ ní Faransé. Ẹ káàárọ̀'), [
+    { type: 'target', lang: 'fr' },
+    { type: 'text', text: 'Ẹ káàárọ̀' },
+  ]);
+  assert.deepEqual(steps('Afara, mo ń sọ Yorùbá, fi ránṣẹ́ ní Gẹ̀ẹ́sì'), [
+    { type: 'source', lang: 'yo' },
+    { type: 'target', lang: 'en' },
+  ]);
+  assert.deepEqual(steps('アファラ、日本語で送って。こんにちは'), [
+    { type: 'target', lang: 'ja' },
+    { type: 'text', text: 'こんにちは' },
+  ]);
+  assert.deepEqual(steps('アファラ、英語で話します。フランス語で送って。'), [
+    { type: 'source', lang: 'en' },
+    { type: 'target', lang: 'fr' },
+  ]);
+  for (const [said, type] of [
+    ['afara envoie', 'send'], ['Afara, nouvelle ligne', 'newline'], ['Afara, efface ça', 'delete'], ['Afara, annule', 'cancel'],
+    ['Afara, envía', 'send'], ['Afara, nueva línea', 'newline'], ['Afara, borra eso', 'delete'], ['Afara, cancela', 'cancel'],
+    ['Afara, ránṣẹ́', 'send'], ['Afara, ìlà tuntun', 'newline'], ['Afara, dúró', 'stop'], ['Afara, fagilé', 'cancel'],
+    ['アファラ、送って', 'send'], ['アファラ、改行', 'newline'], ['アファラ、消して', 'delete'], ['ヘイ、アファラ、キャンセル', 'cancel'],
+  ]) assert.deepEqual(steps(said), [{ type }], said);
+});
+
+test('foreign command words do not change messages or English commands', () => {
+  assert.deepEqual(steps('Hey Afara, send it in Japanese. Je vais envoyer le dossier en mai.'), [
+    { type: 'target', lang: 'ja' },
+    { type: 'text', text: 'Je vais envoyer le dossier en mai.' },
+  ]);
+  assert.deepEqual(steps('Afara, Japanese'), [{ type: 'target', lang: 'ja' }]);
+});
+
+test('the Android copy of the command phrases is up to date', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [new URL('../../scripts/gen-command-phrases.mjs', import.meta.url).pathname, '--check']);
+});

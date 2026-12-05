@@ -85,7 +85,7 @@ object AfaraCommands {
     private val SWITCH_OBJECTS = setOf("it", "the", "language", "output", "target", "over", "back")
     private val FILLERS = setOf("please", "and", "then", "also", "so", "now", "um", "uh", "okay", "ok", "right", "just", "kindly")
 
-    private data class Token(val w: String, val start: Int)
+    private data class Token(val w: String, val start: Int, val end: Int)
     private data class Alias(val code: String, val words: List<String>)
     private data class LangMatch(val code: String, val used: Int)
 
@@ -95,10 +95,71 @@ object AfaraCommands {
     private fun normalizeWord(w: String): String =
         MARKS.replace(Normalizer.normalize(w, Normalizer.Form.NFD), "").replace("'", "").replace("’", "").lowercase()
 
-    private fun tokenize(text: String): List<Token> =
-        WORD.findAll(text).map { Token(normalizeWord(it.value), it.range.first) }.toList()
+    private val ALL_NAMES: Map<String, List<String>> =
+        NAMES.mapValues { (code, names) -> names + AfaraCommandPhrases.EXTRA_NAMES[code].orEmpty() }
 
-    private val ALIASES: List<Alias> = NAMES.flatMap { (code, names) ->
+    // Japanese is written without spaces, so runs of kana and kanji are split on the command words
+    // and language names Afara knows (longest first); anything else stays together.
+    private val CJK = Regex("[\\p{IsHiragana}\\p{IsKatakana}\\p{IsHan}]")
+    private val JA_WORDS: List<String> = (
+        AfaraCommandPhrases.PHRASES["ja"].orEmpty().map { it.first } +
+            ALL_NAMES.values.flatten().filter { CJK.containsMatchIn(it) }
+        ).sortedByDescending { it.length }
+
+    private fun splitJapanese(word: String, offset: Int, out: MutableList<Token>) {
+        var p = 0
+        var pending = -1
+        fun flush(to: Int) {
+            if (pending >= 0) out += Token(normalizeWord(word.substring(pending, to)), offset + pending, offset + to)
+            pending = -1
+        }
+        while (p < word.length) {
+            val hit = JA_WORDS.firstOrNull { word.startsWith(it, p) }
+            if (hit != null) {
+                flush(p)
+                out += Token(normalizeWord(hit), offset + p, offset + p + hit.length)
+                p += hit.length
+            } else {
+                if (pending < 0) pending = p
+                p++
+            }
+        }
+        flush(word.length)
+    }
+
+    private fun tokenize(text: String): List<Token> {
+        val out = mutableListOf<Token>()
+        for (m in WORD.findAll(text)) {
+            if (CJK.containsMatchIn(m.value)) splitJapanese(m.value, m.range.first, out)
+            else out += Token(normalizeWord(m.value), m.range.first, m.range.last + 1)
+        }
+        return out
+    }
+
+    // Command phrases in other languages, rewritten to English words (longest first).
+    private data class Rewrite(val from: List<String>, val to: List<String>)
+    private val REWRITES: List<Rewrite> = AfaraCommandPhrases.PHRASES.values.flatten()
+        .map { (from, to) -> Rewrite(from.split(' ').map { normalizeWord(it) }, to.split(' ')) }
+        .sortedByDescending { it.from.size }
+
+    private fun toEnglish(t: List<Token>): List<Token> {
+        val out = mutableListOf<Token>()
+        var i = 0
+        while (i < t.size) {
+            val r = REWRITES.firstOrNull { x -> x.from.indices.all { k -> t.getOrNull(i + k)?.w == x.from[k] } }
+            if (r == null) {
+                out += t[i++]
+                continue
+            }
+            val start = t[i].start
+            val end = t[i + r.from.size - 1].end
+            for (w in r.to) out += Token(w, start, end)
+            i += r.from.size
+        }
+        return out
+    }
+
+    private val ALIASES: List<Alias> = ALL_NAMES.flatMap { (code, names) ->
         names.map { name -> Alias(code, name.split(' ').map { normalizeWord(it) }) }
     }.sortedByDescending { it.words.size }
 
@@ -199,6 +260,18 @@ object AfaraCommands {
                 }
             }
 
+            // "日本語で送って" (Japanese in send), "フランス語にして": language, then preposition, then verb
+            if (pairFrom != null && w(t, i + pairFrom.used) in PREPS) {
+                val verb = w(t, i + pairFrom.used + 1)
+                if (verb in TARGET_VERBS || verb in SOURCE_VERBS) {
+                    val isSource = verb in SOURCE_VERBS && verb != "type" && verb != "say"
+                    actions += if (isSource) Step.Source(pairFrom.code) else Step.Target(pairFrom.code)
+                    i += pairFrom.used + 2
+                    progress = true
+                    continue
+                }
+            }
+
             // "from English"
             if (cur == "from") {
                 val l = matchLanguage(t, i + 1)
@@ -283,7 +356,7 @@ object AfaraCommands {
     fun parse(text: String): List<Step> {
         val steps = mutableListOf<Step>()
         if (text.isBlank()) return steps
-        val t = tokenize(text)
+        val t = toEnglish(tokenize(text))
         var contentStart = 0
         fun pushText(from: Int, to: Int) {
             val piece = LEADING.replace(text.substring(from, to), "").trim()
@@ -309,7 +382,7 @@ object AfaraCommands {
 
     /** True when the words start with "Hey Afara". */
     fun startsWithWake(text: String): Boolean {
-        val t = tokenize(text)
+        val t = toEnglish(tokenize(text))
         return t.isNotEmpty() && isWakeAt(t, 0, true) > 0
     }
 }

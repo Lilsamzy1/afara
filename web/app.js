@@ -308,9 +308,40 @@ async function runCheck() {
 }
 
 // ---------- what was heard: commands and message ----------
+// Commands are built in for these languages; anything else said right after "Afara" is
+// translated to English and parsed again, so commands work in every language Afara knows.
+const BUILT_IN_COMMANDS = new Set(['en', 'fr', 'es', 'yo', 'ja']);
+const COMMAND_STEPS = new Set(['source', 'target', 'send', 'newline', 'delete', 'stop', 'cancel']);
+let heardQueue = Promise.resolve();
+
 function handleHeard(said, lang) {
   if (!said) return;
-  const steps = parseUtterance(said);
+  // One phrase at a time, so a command that needs translating cannot overtake the next phrase.
+  heardQueue = heardQueue.then(() => readHeard(said, lang)).catch(() => {});
+}
+
+async function readHeard(said, lang) {
+  let steps = parseUtterance(said);
+  const k = steps.findIndex((s) => s.type === 'wake');
+  const after = steps[k + 1];
+  const spoken = lang && lang !== 'auto' ? lang : null;
+  if (k >= 0 && after?.type === 'text' && !BUILT_IN_COMMANDS.has(spoken) && after.text.split(/\s+/).length <= 8) {
+    try {
+      const r = await api('/v1/translate', { text: after.text, source: spoken ?? 'auto', targets: ['en'] });
+      if (!BUILT_IN_COMMANDS.has(r.source)) {
+        const english = parseUtterance(`Afara, ${r.out.en ?? ''}`).filter((s) => s.type !== 'wake');
+        if (english.length && english.every((s) => COMMAND_STEPS.has(s.type))) {
+          steps = [...steps.slice(0, k + 1), ...english, ...steps.slice(k + 2)];
+        }
+      }
+    } catch {
+      // Could not check: treat the words as part of the message, as before.
+    }
+  }
+  applyHeard(steps, lang);
+}
+
+function applyHeard(steps, lang) {
   const woke = steps.some((s) => s.type === 'wake');
 
   // Hands-free and not yet woken: ignore everything until "Hey Afara".

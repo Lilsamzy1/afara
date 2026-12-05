@@ -103,4 +103,32 @@ class AfaraCommandsTest {
         assertEquals("id", AfaraCommands.languageFromName("bahasa indonesia"))
         assertNull(AfaraCommands.languageFromName("Klingon"))
     }
+
+    @Test fun otherLanguages() {
+        assertEquals(listOf(Step.Target("ja"), Step.Text("On se voit demain.")), steps("Afara, envoie-le en japonais. On se voit demain."))
+        assertEquals(
+            listOf(Step.Source("fr"), Step.Target("en"), Step.Text("Bonjour à tous")),
+            steps("Hey Afara, je parle français, envoie-le en anglais. Bonjour à tous"),
+        )
+        assertEquals(listOf(Step.Target("fr"), Step.Text("Nos vemos mañana")), steps("Afara, envíalo en francés. Nos vemos mañana"))
+        assertEquals(listOf(Step.Source("es"), Step.Target("ja")), steps("Afara, hablo español, envíalo en japonés"))
+        assertEquals(listOf(Step.Target("fr"), Step.Text("Ẹ káàárọ̀")), steps("Afara, fi ránṣẹ́ ní Faransé. Ẹ káàárọ̀"))
+        assertEquals(listOf(Step.Source("yo"), Step.Target("en")), steps("Afara, mo ń sọ Yorùbá, fi ránṣẹ́ ní Gẹ̀ẹ́sì"))
+        assertEquals(listOf(Step.Target("ja"), Step.Text("こんにちは")), steps("アファラ、日本語で送って。こんにちは"))
+        assertEquals(listOf(Step.Source("en"), Step.Target("fr")), steps("アファラ、英語で話します。フランス語で送って。"))
+        val single = listOf(
+            "afara envoie" to Step.Send, "Afara, nouvelle ligne" to Step.NewLine, "Afara, efface ça" to Step.Delete, "Afara, annule" to Step.Cancel,
+            "Afara, envía" to Step.Send, "Afara, nueva línea" to Step.NewLine, "Afara, borra eso" to Step.Delete, "Afara, cancela" to Step.Cancel,
+            "Afara, ránṣẹ́" to Step.Send, "Afara, ìlà tuntun" to Step.NewLine, "Afara, dúró" to Step.Stop, "Afara, fagilé" to Step.Cancel,
+            "アファラ、送って" to Step.Send, "アファラ、改行" to Step.NewLine, "アファラ、消して" to Step.Delete, "ヘイ、アファラ、キャンセル" to Step.Cancel,
+        )
+        for ((said, step) in single) assertEquals(said, listOf(step), steps(said))
+    }
+
+    @Test fun foreignWordsLeaveMessagesAlone() {
+        assertEquals(
+            listOf(Step.Target("ja"), Step.Text("Je vais envoyer le dossier en mai.")),
+            steps("Hey Afara, send it in Japanese. Je vais envoyer le dossier en mai."),
+        )
+    }
 }
