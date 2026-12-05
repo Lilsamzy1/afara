@@ -6,7 +6,7 @@ on:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     env:
       MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
@@ -17,6 +17,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install modal
+      - name: Download the 7B model into the volume (CPU only, no GPU time)
+        working-directory: worker
+        env:
+          AFARA_APP_NAME: afara-worker-7b
+          AFARA_MT_MODEL: google/madlad400-7b-mt
+        run: modal run modal_app.py::download
       - name: Deploy the 7B worker
         working-directory: worker
         env:
@@ -30,3 +36,6 @@ jobs:
           URL_3B=$(echo "$URL_7B" | sed 's/afara-worker-7b-serve/afara-worker-serve/')
           echo "3B: $URL_3B"; echo "7B: $URL_7B"
           python compare_models.py "$URL_3B" "$URL_7B"
+      - name: Switch the 7B worker off again (no idle GPU)
+        if: always()
+        run: modal app stop afara-worker-7b --yes || true

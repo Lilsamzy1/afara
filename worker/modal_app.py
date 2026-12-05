@@ -75,3 +75,31 @@ app = modal.App(APP_NAME)
 @modal.web_server(PORT, startup_timeout=1800)
 def serve():
     subprocess.Popen(["python", "-m", "afara_worker"])
+
+
+@app.function(
+    image=image,
+    volumes={"/models": models},
+    cpu=2.0,
+    memory=4096,
+    timeout=3 * 60 * 60,
+)
+def download():
+    """Downloads the translation model into the volume on a CPU machine (no GPU time).
+
+    Run once before the first deploy of a new model, for example:
+        AFARA_APP_NAME=afara-worker-7b AFARA_MT_MODEL=google/madlad400-7b-mt modal run modal_app.py::download
+    """
+    import time
+
+    from huggingface_hub import snapshot_download
+
+    started = time.time()
+    path = snapshot_download(
+        MT_MODEL,
+        allow_patterns=["*.json", "*.model", "*.safetensors", "*.txt"],
+        max_workers=8,
+    )
+    models.commit()
+    size = sum(f.stat().st_size for f in __import__("pathlib").Path(path).rglob("*") if f.is_file())
+    print(f"{MT_MODEL}: {size / 1e9:.1f} GB in {(time.time() - started) / 60:.0f} min at {path}")
