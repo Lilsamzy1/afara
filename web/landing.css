@@ -42,6 +42,7 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
+main { overflow-x: clip; }
 a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; border-radius: 6px; }
@@ -133,7 +134,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 }
 .chip-text.is-out { transform: translateY(-90%); opacity: 0; }
 .chip-text.is-in { transform: translateY(90%); opacity: 0; transition: none; }
-.hero-sub { margin: 28px auto 0; max-width: 40ch; color: var(--muted); font-size: 1.2rem; line-height: 1.45; }
+.hero-sub { margin: 24px auto 0; max-width: 40ch; color: var(--muted); font-size: 1.2rem; line-height: 1.45; }
 .actions { margin-top: 34px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
 /* the bridge demo: what you say on one bank, what they read on the other */
@@ -171,43 +172,33 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 .pairs button:hover { color: var(--ink); }
 .pairs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
-/* ---------- try it ---------- */
-.try { padding-top: 96px; }
-.try-card { max-width: 860px; margin: 0 auto; padding: 26px 28px; text-align: left; }
+/* ---------- try it, inside the hero ---------- */
+.try-card { max-width: 760px; margin: 30px auto 0; padding: 18px; text-align: left; }
 .try-card textarea {
+  display: block;
   width: 100%;
-  min-height: 7.5rem;
+  min-height: 5.2rem;
   border: 0;
   resize: vertical;
   background: var(--page);
-  border-radius: 18px;
-  padding: 16px 18px;
-  font: 1.2rem/1.45 var(--text);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font: 1.15rem/1.45 var(--text);
   color: var(--ink);
 }
 .try-card textarea:focus-visible { outline: 3px solid var(--brass); outline-offset: 0; }
-.try-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.try-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .try-row label { color: var(--muted); }
-.try-row select {
-  font: 500 1rem var(--ui);
-  color: var(--ink);
-  background: var(--page);
-  border: 0;
-  border-radius: 999px;
-  padding: 12px 16px;
-  min-height: 48px;
-}
-.try-row .pill { margin-left: auto; min-height: 48px; padding: 10px 24px; }
-.try-out { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-.try-result { margin: 0; font-family: var(--text); font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.2; color: var(--indigo); white-space: pre-wrap; }
-.try-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 0.95rem; }
-.try-copy { background: var(--page); border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 500; }
-.try-status { margin: 12px 0 0; color: var(--muted); min-height: 1.5em; }
+.try-row select { font: 500 1rem var(--ui); color: var(--ink); background: var(--page); border: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px; max-width: 100%; }
+.try-status { color: var(--muted); font-size: 0.93rem; }
 .try-status.is-error { color: #a33a2c; }
-@media (max-width: 560px) {
-  .try-card { padding: 18px; }
-  .try-row .pill { margin-left: 0; width: 100%; }
-}
+.try-out { margin-top: 14px; padding: 16px 4px 2px; border-top: 1px solid var(--line); }
+.try-result { margin: 0; font-family: var(--text); font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.2; color: var(--indigo); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.2em; }
+.try-result:empty::before { content: attr(data-empty); color: #a5a8bb; font-size: 1.05rem; }
+.try-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--muted); font-size: 0.93rem; min-height: 32px; }
+.try-copy { background: var(--page); border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 500; }
+.works-with { margin: 16px 0 0; color: var(--muted); font-size: 0.93rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.works-with span { background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 11px; font-weight: 500; }
 
 /* ---------- marquee of greetings ---------- */
 .marquee { margin-top: 84px; text-align: center; }
@@ -284,11 +275,12 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 .card-ink .label, .card-ink h2 { text-align: center; }
 .card-ink h2 { margin-bottom: 14px; }
 .agents-sub { margin: 0 auto 40px; max-width: 52ch; text-align: center; color: #b9bedf; font-size: 1.1rem; }
+.way > * { min-width: 0; }
 .way { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px; padding: 28px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); align-items: start; }
 .way p { margin: 0; color: #b9bedf; max-width: 50ch; }
 .way a { color: #fff; }
-.code { position: relative; background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 18px 84px 18px 20px; }
-.code pre { margin: 0; overflow-x: auto; }
+.code { position: relative; min-width: 0; max-width: 100%; background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 18px 84px 18px 20px; }
+.code pre { margin: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .code code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9rem; line-height: 1.6; color: #fff; white-space: pre; }
 .copy { position: absolute; top: 12px; right: 12px; background: #fff; border: 0; color: var(--ink); border-radius: 999px; padding: 5px 13px; font-size: 0.88rem; font-weight: 500; }
 .code-actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; padding: 14px 16px; }
@@ -355,7 +347,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
   .bank-to { min-height: 8rem; }
   .bridge { width: 180px; margin: 6px 0; }
   .steps, .places { grid-template-columns: 1fr; }
-  .way { grid-template-columns: 1fr; gap: 18px; }
+  .way { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .phrases div { grid-template-columns: 1fr; gap: 4px; }
   .card-ink { padding: 48px 24px 28px; }
 }
@@ -364,7 +356,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
   .demo { padding: 26px 22px 24px; border-radius: 28px; }
   .section { padding-top: 96px; }
   .phrases { padding: 4px 22px; }
-  .code { padding: 52px 18px 16px; }
+  .code { padding: 52px 16px 16px; }
+  .code code { font-size: 0.82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .faq details { padding: 0 20px; }
   .foot-links { margin-left: 0 !important; }
 }

@@ -60,10 +60,27 @@
         <span class="sr-only">Speak in your language, send it in theirs.</span>
       </h1>
       <p class="hero-sub">Afara is a free translator for the messages you send. Tell it which language the message is going to, then talk or type the way you normally would.</p>
+      <div class="card try-card" id="try">
+        <label class="sr-only" for="try-text">Type a message in any language</label>
+        <textarea id="try-text" rows="2" maxlength="500" placeholder="Type here in any language, like “Ṣé o ti jẹun?”"></textarea>
+        <div class="try-row">
+          <label for="try-to">Send it in</label>
+          <select id="try-to"></select>
+          <span class="try-status" id="try-status" role="status"></span>
+        </div>
+        <div class="try-out" id="try-out" aria-live="polite">
+          <p class="try-result" id="try-result" data-empty="The translation shows up here as you type."></p>
+          <div class="try-foot">
+            <span id="try-detected"></span>
+            <button type="button" class="try-copy" id="try-copy" hidden>Copy</button>
+          </div>
+        </div>
+      </div>
       <div class="actions">
         <a class="pill pill-dark" href="/app">Open Afara in your browser</a>
         <a class="pill pill-light" href="#agents">Connect an AI assistant</a>
       </div>
+      <p class="works-with">Works with <span>Claude</span> <span>ChatGPT</span> <span>Gemini</span> <span>Cursor</span> <span>any MCP client</span></p>
 
       <figure class="demo" aria-label="Example: what you say, and what they receive">
         <p class="demo-command" id="demo-command">“Hey Afara, I’m speaking Yoruba. Send it in French.”</p>
@@ -80,30 +97,6 @@
         </div>
         <div class="pairs" role="group" aria-label="Show another example"></div>
       </figure>
-    </section>
-
-    <section class="section try" id="try" aria-labelledby="try-h">
-      <p class="label">Try it</p>
-      <h2 id="try-h">Type a message, pick a language</h2>
-      <form class="card try-card" id="try-form">
-        <label class="sr-only" for="try-text">Your message, in any language</label>
-        <textarea id="try-text" rows="3" maxlength="500" placeholder="Type in any language, like “Ṣé o ti jẹun?” or “See you at six”"></textarea>
-        <div class="try-row">
-          <label for="try-to">Send it in</label>
-          <select id="try-to"></select>
-          <button class="pill pill-dark" type="submit" id="try-go">Translate</button>
-        </div>
-        <div class="try-out" id="try-out" hidden aria-live="polite">
-          <span class="bank-lang" id="try-out-lang"></span>
-          <p class="try-result" id="try-result"></p>
-          <div class="try-foot">
-            <span id="try-detected"></span>
-            <button type="button" class="try-copy" id="try-copy">Copy</button>
-          </div>
-        </div>
-        <p class="try-status" id="try-status" role="status"></p>
-      </form>
-      <p class="note">Want voice, commands in your language and one-tap sending? <a href="/app">Open Afara</a></p>
     </section>
 
     <section class="marquee" aria-label="Good morning, in some of Afara’s languages">
