@@ -2,6 +2,8 @@
 name: Make voice clips
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   voices:
     runs-on: ubuntu-latest
@@ -18,9 +20,10 @@ jobs:
           pip install --quiet "transformers==4.46.3" scipy numpy
           python scripts/voices/make_voices.py scripts/voices/lines.json voices mms
       - name: Japanese voice (MeloTTS)
+        continue-on-error: true
         run: |
           python -m venv melo && . melo/bin/activate
-          pip install --quiet torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet "torch==2.5.1+cpu" "torchaudio==2.5.1+cpu" --extra-index-url https://download.pytorch.org/whl/cpu
           pip install --quiet git+https://github.com/myshell-ai/MeloTTS.git scipy numpy --extra-index-url https://download.pytorch.org/whl/cpu
           python -m unidic download
           python scripts/voices/make_voices.py scripts/voices/lines.json voices jpn
@@ -29,3 +32,15 @@ jobs:
         with:
           name: voices
           path: voices/*.wav
+      - name: Put the clips on the voice-clips branch (not main)
+        if: always()
+        run: |
+          mkdir -p /tmp/clips && cp voices/*.wav /tmp/clips/
+          git config user.name "afara-bot"
+          git config user.email "afara-bot@users.noreply.github.com"
+          git checkout --orphan voice-clips
+          git rm -rq --cached . && git clean -fdq -e mms -e melo
+          cp /tmp/clips/*.wav .
+          git add *.wav
+          git commit -qm "Voice clips"
+          git push -f origin voice-clips
