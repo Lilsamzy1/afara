@@ -4,7 +4,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from afara_worker.backends import split_sentences
+from afara_worker.backends import join_parts, looks_yoruba, split_sentences
 from afara_worker.server import make_server
 
 
@@ -98,6 +98,21 @@ class SplitTest(unittest.TestCase):
         chunks = split_sentences(long, max_chars=100)
         self.assertTrue(all(len(c) <= 100 for c in chunks))
         self.assertEqual(" ".join(chunks).split(), long.split())
+
+
+class HelpersTest(unittest.TestCase):
+    def test_looks_yoruba(self):
+        self.assertTrue(looks_yoruba("Báwo ni o ṣe wà? Ṣé dáadáa ni?"))
+        self.assertTrue(looks_yoruba("Ẹ káàárọ̀"))
+        self.assertTrue(looks_yoruba("Mo fe\u0323"))  # combining dot below
+        self.assertFalse(looks_yoruba("Tôi muốn học tiếng Việt, cảm ơn bạn rất nhiều. Đẹp quá"))
+        self.assertFalse(looks_yoruba("Good morning, see you at 6."))
+        self.assertFalse(looks_yoruba("Où est le marché ?"))
+
+    def test_join_parts_keeps_japanese_full_stops(self):
+        self.assertEqual(join_parts(["今日来てくれてありがとう", "また来週ね"], "ja"), "今日来てくれてありがとう。また来週ね")
+        self.assertEqual(join_parts(["こんにちは。", "元気？"], "ja"), "こんにちは。元気？")
+        self.assertEqual(join_parts(["Hello.", "See you."], "en"), "Hello. See you.")
 
 
 if __name__ == "__main__":

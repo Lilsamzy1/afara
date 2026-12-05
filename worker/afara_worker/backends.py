@@ -31,6 +31,30 @@ def split_sentences(text: str, max_chars: int = 400) -> list[str]:
     return chunks
 
 
+_YO_ONLY = re.compile(r"[ṣṢ]")
+_YO_DOTTED = re.compile(r"[ẹọẸỌ]|\u0323")
+_VI_ONLY = re.compile(r"[ăâđơưĂÂĐƠƯ]")
+_ENDS_SENTENCE = re.compile(r"[。！？.!?]$")
+
+
+def looks_yoruba(text: str) -> bool:
+    """Yoruba-only letters are a stronger signal than statistics on a short sentence.
+    ṣ is Yoruba; ẹ and ọ are shared with Vietnamese, which has letters of its own."""
+    if _VI_ONLY.search(text):
+        return False
+    return bool(_YO_ONLY.search(text) or _YO_DOTTED.search(text))
+
+
+def join_parts(parts: list[str], target: str) -> str:
+    """Joins translated sentences. Languages written without spaces keep a full stop between sentences."""
+    parts = [p.strip() for p in parts if p and p.strip()]
+    if target in ("ja", "zh"):
+        return "".join(p if _ENDS_SENTENCE.search(p) or i == len(parts) - 1 else p + "。" for i, p in enumerate(parts))
+    if target == "th":
+        return " ".join(parts)
+    return " ".join(parts)
+
+
 def pcm16_to_float32(pcm: bytes, sample_rate: int):
     """16-bit little-endian PCM to 16 kHz float32 in [-1, 1], as Whisper expects."""
     import numpy as np
@@ -63,7 +87,21 @@ class ModelBackends:
         whisper_name = os.environ.get("AFARA_WHISPER_MODEL", "large-v3")
         self.whisper = WhisperModel(whisper_name, device=self.device, compute_type="float16" if cuda else "int8")
 
-        self.detector = LanguageDetectorBuilder.from_all_languages().with_preloaded_language_models().build()
+        # Only Afara's languages: choosing among 75 makes short sentences far less likely to be misread.
+        from lingua import IsoCode639_1
+
+        from .server import LANGUAGES
+
+        codes = []
+        for code in LANGUAGES:
+            for name in ({"no": ["NB", "NN"]}.get(code) or [code.upper()]):
+                if hasattr(IsoCode639_1, name):
+                    codes.append(getattr(IsoCode639_1, name))
+        try:
+            builder = LanguageDetectorBuilder.from_iso_codes_639_1(*codes)
+        except Exception:  # noqa: BLE001 - never stop the worker over detection settings
+            builder = LanguageDetectorBuilder.from_all_languages()
+        self.detector = builder.with_preloaded_language_models().build()
 
     def translate(self, text: str, source: str | None, target: str) -> str:
         # MADLAD-400 picks the output language from a "<2xx>" prefix; it reads the source itself.
@@ -72,10 +110,11 @@ class ModelBackends:
         with self.torch.inference_mode():
             out = self.mt.generate(**inputs, max_new_tokens=512, num_beams=4)
         parts = self.tokenizer.batch_decode(out, skip_special_tokens=True)
-        joiner = "" if target in ("ja", "zh", "th") else " "
-        return joiner.join(p.strip() for p in parts)
+        return join_parts(parts, target)
 
     def detect(self, text: str) -> tuple[str, float]:
+        if looks_yoruba(text):
+            return "yo", 0.95
         values = self.detector.compute_language_confidence_values(text)
         if not values:
             raise ValueError("no language detected")
