@@ -1,11 +1,8 @@
 [
-  {"id": "c1_cmd", "lang": "eng", "text": "Hey Afara, send it in Japanese."},
-  {"id": "c1_said", "lang": "eng", "text": "I'll be there at six."},
-  {"id": "c1_heard", "lang": "jpn", "text": "六時に行きます。"},
-  {"id": "c2_cmd", "lang": "eng", "text": "Hey Afara, I'm speaking Yoruba. Send it in French."},
-  {"id": "c2_said", "lang": "yor", "text": "Ẹ káàárọ̀, ṣé dáadáa ni?"},
-  {"id": "c2_heard", "lang": "fra", "text": "Bonjour, vous allez bien ?"},
-  {"id": "c3_cmd", "lang": "eng", "text": "Hey Afara, I'm speaking Spanish. Send it in Swahili."},
-  {"id": "c3_said", "lang": "spa", "text": "¿Nos vemos mañana?"},
-  {"id": "c3_heard", "lang": "swh", "text": "Tutaonana kesho?"}
+  {"id": "c4_cmd", "lang": "eng", "text": "Hey Afara, send it in Japanese."},
+  {"id": "c4_said", "lang": "eng", "text": "I need a doctor. My friend can't breathe."},
+  {"id": "c4_heard", "lang": "jpn", "text": "医者が必要です。友達が息ができません。"},
+  {"id": "c5_cmd", "lang": "eng", "text": "Hey Afara, send it in Portuguese."},
+  {"id": "c5_said", "lang": "eng", "text": "Can we move our call to Thursday?"},
+  {"id": "c5_heard", "lang": "por", "text": "Podemos mudar nossa chamada para quinta-feira?"}
 ]
