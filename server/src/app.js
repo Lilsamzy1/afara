@@ -93,7 +93,7 @@ export function createApp(config, engine) {
 
     'GET /v1/warm': async () => {
       // Wakes the model server (it sleeps when idle) so the first translation is quick.
-      engine.warm();
+      await engine.warm(); // awaited: a serverless function can freeze before an unawaited request leaves
       return { ok: true };
     },
 

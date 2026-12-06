@@ -13,6 +13,9 @@ import os
 import re
 import sys
 
+# Beam width for translation. 2 is about twice as fast as 4 with almost the same output.
+BEAMS = int(os.environ.get("AFARA_BEAMS", "2"))
+
 # Sentence ends for Latin scripts and Japanese/Chinese full stops.
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s+|(?<=[。！？])")
 
@@ -118,7 +121,9 @@ class ModelBackends:
         chunks = split_sentences(text)
         inputs = self.tokenizer([f"<2{target}> {c}" for c in chunks], return_tensors="pt", padding=True).to(self.device)
         with self.torch.inference_mode():
-            out = self.mt.generate(**inputs, max_new_tokens=512, num_beams=4)
+            # Two beams: nearly the quality of four, at about half the time.
+            longest = int(inputs["input_ids"].shape[1])
+            out = self.mt.generate(**inputs, max_new_tokens=min(512, longest * 3 + 16), num_beams=BEAMS)
         parts = self.tokenizer.batch_decode(out, skip_special_tokens=True)
         return join_parts(parts, target)
 

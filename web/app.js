@@ -116,21 +116,23 @@ async function detectLocal(text) {
 }
 
 async function translateText(text, source, target) {
-  const src = source === 'auto' ? (await detectLocal(text)) ?? (await api('/v1/detect', { text })).language : source;
+  // With "any language", one server call both detects and translates (no separate detect round trip).
+  const src = source === 'auto' ? (await detectLocal(text)) ?? 'auto' : source;
   if (src === target) return { text, via: 'same', source: src };
-  const tr = await localTranslator(src, target);
+  const tr = src === 'auto' ? null : await localTranslator(src, target);
   if (tr) {
     try {
       return { text: await withTimeout(tr.translate(text), 5000), via: 'device', source: src };
     } catch {}
   }
   const r = await api('/v1/translate', { text, source: src, targets: [target] });
+  if (r.source === target) return { text, via: 'same', source: r.source };
   if (typeof r.out[target] !== 'string') {
     const err = new Error(`There is no model for ${state.names[target] ?? target} yet.`);
     err.code = 'no_provider';
     throw err;
   }
-  return { text: r.out[target], via: 'server', source: src };
+  return { text: r.out[target], via: 'server', source: r.source };
 }
 
 // ---------- UI ----------
@@ -167,10 +169,12 @@ function renderResult() {
   $('result-lang').lang = state.target;
   $('result-text').lang = state.target;
   if (!r) {
+    $('result-text').classList.remove('is-pending');
     $('result-text').textContent = 'Your message will appear here in ' + (state.names[state.target] ?? state.target) + '.';
     $('result-source').textContent = '';
     $('result-via').textContent = '';
   } else {
+    $('result-text').classList.remove('is-pending');
     $('result-text').textContent = r.text;
     const from = state.names[r.source] ?? r.source;
     $('result-source').textContent = r.via === 'same' ? '' : `${from}: ${$('text').value.trim()}`;
@@ -225,9 +229,14 @@ async function translateBox() {
     renderResult();
     return;
   }
-  $('result').classList.add('is-working');
+  showDraft(text);
+  // The model server sleeps when nobody is using it; say so if the first message is slow.
+  const slow = setTimeout(() => {
+    if (id === state.request) setStatus('Waking Afara up. The first message can take about half a minute, then it’s quick.');
+  }, 3000);
   try {
     const r = await translateText(text, state.source, state.target);
+    lastTranslated = Date.now();
     if (id !== state.request) return; // a newer request has started
     state.result = r;
     if (state.source === 'auto') state.detected = r.source;
@@ -236,8 +245,30 @@ async function translateBox() {
   } catch (e) {
     if (id === state.request) setStatus(e.message, true);
   } finally {
+    clearTimeout(slow);
     if (id === state.request) $('result').classList.remove('is-working');
   }
+}
+
+// Shows what is being translated straight away, before the translation comes back.
+function showDraft(text) {
+  $('result').classList.add('is-working');
+  $('result').classList.remove('is-empty');
+  if (!state.result) {
+    $('result-text').textContent = 'Translating';
+    $('result-text').classList.add('is-pending');
+  }
+  const from = state.source === 'auto' ? state.names[state.detected] : state.names[state.source];
+  $('result-source').textContent = `${from ? from + ': ' : ''}${text}`;
+}
+
+// Keeps the model server awake while someone is using Afara (it sleeps after a few idle minutes).
+let lastWarm = 0;
+let lastTranslated = 0;
+function warm() {
+  if (Date.now() - lastWarm < 60000) return;
+  lastWarm = Date.now();
+  fetch(`${API}/v1/warm`).catch(() => {});
 }
 
 function updateCount() {
@@ -583,8 +614,11 @@ async function startServerRecognizer() {
   };
 
   const cutter = new PhraseCutter({
+    onStart: () => {
+      if (!state.handsFree || state.awake) $('heard').innerHTML = '<span class="is-pending">Listening</span>';
+    },
     onPhrase: (pcm) => {
-      if (!state.handsFree || state.awake) $('heard').textContent = '…';
+      if (!state.handsFree || state.awake) $('heard').innerHTML = '<span class="is-pending">Writing it down</span>';
       queue = queue.then(async () => {
         try {
           const r = await postPhrase(pcm);
@@ -660,7 +694,16 @@ async function init() {
   state.natives = Object.fromEntries(state.languages.map((l) => [l.code, l.native ?? l.name]));
   if (state.source !== 'auto' && !state.names[state.source]) state.source = 'auto';
   if (!state.names[state.target]) state.target = 'en';
-  fetch(`${API}/v1/warm`).catch(() => {}); // wake the model server while the user gets started
+  warm(); // wake the model server while the user gets started
+  // Stay warm while the page is open and in use; let it sleep once Afara has sat idle for 10 minutes.
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && Date.now() - Math.max(lastTranslated, lastWarm - 240000) < 600000) {
+      lastWarm = 0;
+      warm();
+    }
+  }, 240000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && warm());
+  $('text').addEventListener('focus', warm);
 
   renderPickers();
   renderResult();
@@ -691,7 +734,10 @@ async function init() {
     state.segments = [];
     scheduleTranslate(typingDelay($('text').value));
   });
-  $('mic').addEventListener('click', () => (state.listener ? stopListening() : startListening()));
+  $('mic').addEventListener('click', () => {
+    warm();
+    return state.listener ? stopListening() : startListening();
+  });
   $('handsfree').checked = store.get('handsFree', false);
   state.handsFree = $('handsfree').checked;
   $('handsfree').addEventListener('change', (e) => {

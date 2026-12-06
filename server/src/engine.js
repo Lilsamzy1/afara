@@ -35,7 +35,20 @@ export function createEngine({ translators = [], detectors = [], transcriber = n
     throw new EngineError('detect_failed', 'Could not detect the input language. Set the source language instead.');
   }
 
+  // Recent translations, so the same text (retyped, or checked again) comes back at once.
+  const cache = new Map();
   async function translateOne(text, source, target) {
+    const key = `${source}>${target}:${text}`;
+    if (cache.has(key)) return cache.get(key);
+    const r = await translateUncached(text, source, target);
+    if (r) {
+      cache.set(key, r);
+      if (cache.size > 500) cache.delete(cache.keys().next().value);
+    }
+    return r;
+  }
+
+  async function translateUncached(text, source, target) {
     for (const p of translators) {
       if (!(await supports(p, source, target))) continue;
       try {
@@ -88,10 +101,9 @@ export function createEngine({ translators = [], detectors = [], transcriber = n
   }
 
   // Fire-and-forget wake-up for providers that sleep when idle.
-  function warm() {
-    for (const p of new Set([...translators, ...detectors, transcriber].filter(Boolean))) {
-      if (typeof p.warm === 'function') p.warm().catch(() => {});
-    }
+  async function warm() {
+    const ps = [...new Set([...translators, ...detectors, transcriber].filter(Boolean))];
+    await Promise.all(ps.filter((p) => typeof p.warm === 'function').map((p) => p.warm().catch(() => {})));
   }
 
   return {

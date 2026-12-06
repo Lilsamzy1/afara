@@ -425,3 +425,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
 
 // Initialize Vercel Web Analytics
 injectAnalytics();
+
+// Wake the translation server as soon as someone heads for the app, so it is ready when they arrive.
+let woke = false;
+const wake = () => { if (!woke) { woke = true; fetch('/v1/warm').catch(() => {}); } };
+for (const a of document.querySelectorAll('a[href="/app"]')) {
+  a.addEventListener('pointerenter', wake);
+  a.addEventListener('pointerdown', wake);
+  a.addEventListener('focus', wake);
+}

@@ -286,6 +286,9 @@ button:disabled { cursor: default; opacity: 0.45; }
 }
 .result.is-empty .result-text { color: #8e97d1; }
 .result.is-working .result-text { opacity: 0.6; }
+.is-pending::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: afara-dots 1.2s steps(4, end) infinite; }
+@keyframes afara-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@media (prefers-reduced-motion: reduce) { .is-pending::after { animation: none; content: '…'; } }
 .result-source { margin: 14px 0 0; color: #b9c0ea; font-family: var(--text); font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result-source:empty { display: none; }
 .result-check { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.3); color: #dfe3fb; font-family: var(--text); }

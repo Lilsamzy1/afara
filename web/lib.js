@@ -24,7 +24,7 @@ export function endsSentence(text) {
 }
 
 // Typing mode waits for a short pause, or translates at once after a sentence end.
-export function typingDelay(text, pauseMs = 600) {
+export function typingDelay(text, pauseMs = 250) {
   return endsSentence(text) ? 0 : pauseMs;
 }
 
@@ -69,8 +69,8 @@ export function copyAllText(results, names) {
 // (endSilenceMs) or when it gets long (maxMs). Silence before speech is dropped,
 // apart from a short lead-in. `onPhrase(Int16Array)` gets each finished phrase.
 export class PhraseCutter {
-  constructor({ sampleRate = 16000, speechRms = 600, minRms = 150, endSilenceMs = 700, maxMs = 12000, preRollMs = 300, onPhrase }) {
-    Object.assign(this, { sampleRate, speechRms, minRms, endSilenceMs, maxMs, preRollMs, onPhrase });
+  constructor({ sampleRate = 16000, speechRms = 600, minRms = 150, endSilenceMs = 500, maxMs = 7000, preRollMs = 300, onPhrase, onStart }) {
+    Object.assign(this, { sampleRate, speechRms, minRms, endSilenceMs, maxMs, preRollMs, onPhrase, onStart });
     this.reset();
   }
 
@@ -96,6 +96,7 @@ export class PhraseCutter {
       if (!this.speech) this.noise = this.noise === undefined ? rms : this.noise * 0.95 + rms * 0.05;
       const threshold = Math.max(this.minRms, Math.min(this.speechRms, (this.noise ?? 0) * 3));
       if (rms >= threshold) {
+        if (!this.speech) this.onStart?.();
         this.speech = true;
         this.heardSpeech = true;
         this.silenceMs = 0;

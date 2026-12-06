@@ -14,7 +14,7 @@ test('toggleTarget adds, removes and stops at 5', () => {
 });
 
 test('typing waits for a pause unless a sentence just ended', () => {
-  assert.equal(typingDelay('Hello there'), 600);
+  assert.equal(typingDelay('Hello there'), 250);
   assert.equal(typingDelay('Hello there.'), 0);
   assert.equal(typingDelay('元気ですか？'), 0);
   assert.equal(endsSentence('Wait! '), true);
