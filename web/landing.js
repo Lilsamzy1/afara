@@ -1,4 +1,5 @@
 import { PhraseCutter, toPcm16 } from './lib.js';
+import { injectAnalytics } from './analytics.js';
 
 // Home page: the language chips in the headline, the bridge demo, the word reveal and the copy buttons.
 
@@ -421,3 +422,6 @@ if (tryText) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// Initialize Vercel Web Analytics
+injectAnalytics();

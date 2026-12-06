@@ -1,6 +1,7 @@
 import { PhraseCutter, SPEECH_LOCALES, dictationRoute, toPcm16, typingDelay } from './lib.js';
 import { parseUtterance } from './commands.js';
 import { injectSpeedInsights } from '@vercel/speed-insights';
+import { injectAnalytics } from '@vercel/analytics';
 
 const $ = (id) => document.getElementById(id);
 const API = '';
@@ -642,8 +643,9 @@ function clearAll() {
 
 // ---------- start ----------
 async function init() {
-  // Initialize Vercel Speed Insights
+  // Initialize Vercel Speed Insights and Web Analytics
   injectSpeedInsights();
+  injectAnalytics();
   
   state.source = store.get('source', 'auto');
   state.target = store.get('target', 'ja');
