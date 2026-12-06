@@ -289,7 +289,20 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
 .phrases dt { font-family: var(--text); font-size: 1.2rem; color: var(--indigo); }
 .phrases dd { margin: 0; color: var(--muted); align-self: center; }
 
-.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: left; }
+.places { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; text-align: left; }
+.places .card { grid-column: span 2; }
+.places .card:nth-child(-n+2) { grid-column: span 3; }
+
+/* use cases */
+.uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; text-align: left; }
+.use { padding: 28px 28px 30px; display: flex; flex-direction: column; }
+.use h3 { margin: 0 0 6px; font-size: 1.3rem; letter-spacing: -0.03em; }
+.use-note { margin: 0 0 22px; color: var(--muted); }
+.use-pair { margin-top: auto; border-top: 1px solid var(--line); padding-top: 18px; }
+.use-lang { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+.use-said { margin: 0 0 14px; font-family: var(--text); font-size: 1.1rem; line-height: 1.35; }
+.use-heard { margin: 0; font-family: var(--text); font-size: 1.45rem; line-height: 1.25; color: var(--indigo); }
+.use-pair .use-lang:nth-of-type(2) { padding-top: 12px; border-top: 1px dashed #d4d5de; }
 .places .card { padding: 30px 30px 28px; display: flex; flex-direction: column; }
 .places p { margin: 0 0 20px; color: var(--muted); }
 .more { margin-top: auto; align-self: flex-start; font-weight: 500; text-decoration: none; border-bottom: 1.5px solid var(--brass); padding-bottom: 2px; }
@@ -372,6 +385,10 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; }
   .bank-to { min-height: 8rem; }
   .bridge { width: 180px; margin: 6px 0; }
   .steps, .places { grid-template-columns: 1fr; }
+  .uses { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 -20px; padding: 0 20px 10px; scrollbar-width: none; }
+  .uses::-webkit-scrollbar { display: none; }
+  .uses .use { flex: 0 0 84%; scroll-snap-align: center; }
+  .places .card, .places .card:nth-child(-n+2) { grid-column: auto; }
   .way { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .phrases div { grid-template-columns: 1fr; gap: 4px; }
   .card-ink { padding: 48px 24px 28px; }

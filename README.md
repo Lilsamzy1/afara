@@ -37,6 +37,10 @@ Language names work in several languages ("Japanese", "japonais", "日本語"). 
 
 **Hands-free:** turn on "Listen for 'Hey Afara'" and Afara ignores everything until it hears its name. It listens only while the page is open or the keyboard is on screen, never in the background.
 
+## Install it like an app
+
+Afara is a progressive web app. On iPhone, open it in Safari, tap Share, then "Add to Home Screen". On Android, use Chrome's menu, then "Install app" or "Add to Home screen". It opens full screen with its own icon.
+
 ## For AI agents
 
 - MCP connector: `https://afara-lilac.vercel.app/mcp` (tools: translate, detect_language, list_languages)
