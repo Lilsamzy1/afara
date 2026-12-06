@@ -6,7 +6,7 @@ Speak or type in your language. Send it in theirs. Free and open source.
 > ...your message...
 > "Hey Afara, send."
 
-*Afara* is Yoruba for "bridge".
+*Afara* means "bridge".
 
 Afara is one translation engine with several ways in:
 
