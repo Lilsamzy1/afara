@@ -1,0 +1,23 @@
+name: Latency check
+on:
+  push:
+    branches: [latency-check]
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Time the live API
+        run: |
+          B=https://afara-lilac.vercel.app
+          t() { curl -s -o /tmp/o -w "%{http_code} %{time_total}s" -H 'content-type: application/json' -d "$2" "$B$1"; echo "  $1 $(head -c 160 /tmp/o)"; }
+          echo "--- first call (maybe cold)"
+          t /v1/translate '{"text":"Can we move our call to Thursday?","source":"en","targets":["fr"]}'
+          echo "--- warm"
+          for i in 1 2 3; do
+            t /v1/translate '{"text":"Hello","source":"en","targets":["fr"]}'
+            t /v1/translate '{"text":"Can we move our call to Thursday?","source":"en","targets":["pt"]}'
+            t /v1/translate '{"text":"Can we move our call to Thursday?","source":"auto","targets":["pt"]}'
+            t /v1/detect '{"text":"Ẹ káàárọ̀, ṣé dáadáa ni?"}'
+            t /v1/translate '{"text":"I need a doctor. My friend cannot breathe. Please call an ambulance, we are at the hotel near the station.","source":"en","targets":["ja"]}'
+          done
+          echo "--- health"; curl -s -w " %{time_total}s\n" $B/health
